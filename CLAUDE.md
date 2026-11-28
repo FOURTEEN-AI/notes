@@ -11,6 +11,7 @@ is in [docs/process.md](docs/process.md): update it at the end of every step.
 - Spelling: `./gradlew build` also fails on typos (`typos` for English, `_typos.toml`; cspell for the
   German files, `frontend/cspell.json`). A correct word that is unknown goes into the word list of
   that config, never into an inline ignore. `.devcontainer/install-typos.sh` installs `typos`.
+- Markdown (`*.md`, rules in `.markdownlint.jsonc`) is linted with markdownlint-cli2: `./gradlew build` fails on findings, `pnpm run lint:md` in `frontend/` runs it alone, and `.githooks/pre-commit` runs it on commits with `.md` files.
 - Run locally: `./gradlew bootTestRun` (port 8080, login dev/dev), and for frontend work also
   `pnpm dev` in `frontend/` (port 5173, proxies `/api`).
 - Deploy: every push to `main` is built, tested and deployed by `.github/workflows/ci.yml`.
@@ -46,7 +47,7 @@ Every pull request description of the coding agent contains a guided demo for it
 which the preview bar shows step by step. It is a fenced block with the info string `demo` and a
 JSON list of steps, in the order a human tries the change:
 
-````
+````markdown
 ```demo
 [
   {"do": "Write a note and save it", "expect": "It appears at the top of the list", "selector": "main form textarea"},

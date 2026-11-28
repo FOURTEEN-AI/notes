@@ -10,7 +10,8 @@
     "format": "prettier --write src *.ts *.js *.json index.html",
     "format:check": "prettier --check src *.ts *.js *.json index.html",
     "lint": "eslint . && knip",
-    "spell": "cspell --no-progress --no-summary \"src/**/*.{ts,tsx}\" \"../src/test/java/de/fourteen/notes/acceptance/**\""
+    "spell": "cspell --no-progress --no-summary \"src/**/*.{ts,tsx}\" \"../src/test/java/de/fourteen/notes/acceptance/**\"",
+    "lint:md": "cd .. && frontend/node_modules/.bin/markdownlint-cli2"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -27,6 +28,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.14.0",
     "knip": "^6.48.0",
+    "markdownlint-cli2": "^0.24.2",
     "prettier": "3.10.1",
     "typescript": "npm:@typescript/typescript6@6.0.2",
     "typescript-eslint": "^8.74.0",

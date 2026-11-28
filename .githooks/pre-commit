@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Blocks a commit that adds a secret (gitleaks, rules in .gitleaks.toml), a typo in the staged files
-# (typos for English, cspell for the German files, see docs/process.md) and a commit on main in
+# (typos for English, cspell for the German files, see docs/process.md), a Markdown finding
+# (markdownlint) and a commit on main in
 # the main checkout while another worktree exists (parallel sessions work in their own worktree,
 # see CLAUDE.md). Set up by .devcontainer/post-create.sh with `git config core.hooksPath .githooks`.
 if [ "$(git rev-parse --git-dir)" = "$(git rev-parse --git-common-dir)" ] \
@@ -32,6 +33,9 @@ if [ "${#staged[@]}" -gt 0 ]; then
       echo "pre-commit: cspell is not installed (pnpm install in frontend/), skipping; CI checks anyway." >&2
     fi
   fi
+fi
+if git diff --cached --name-only --diff-filter=ACM | grep -q '\.md$' && [ -x frontend/node_modules/.bin/markdownlint-cli2 ]; then
+  frontend/node_modules/.bin/markdownlint-cli2 || exit 1
 fi
 if ! command -v gitleaks > /dev/null; then
   echo "pre-commit: gitleaks is not installed, skipping (run .devcontainer/install-gitleaks.sh); CI scans anyway." >&2

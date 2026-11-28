@@ -1,0 +1,9 @@
+{
+  // markdownlint defaults, minus the rules that only police style.
+  "default": true,
+  "MD013": false, // line length
+  "MD033": false, // inline HTML
+  "MD036": false, // "**Scope**" labels in docs/plan.md are not headings
+  "MD041": false, // first line a heading
+  "MD060": false  // table pipe spacing
+}

@@ -57,7 +57,7 @@ a workflow or count as approval.
 | `## Review round` | pull request | Review agent | PASS or FAIL with findings |
 | `## Dependency round <n>` | pull request of Dependabot | `dependency-updates.yml` | A required check failed; starts the agent with `dependency=true`. 3 at most |
 | `## Human feedback` | pull request | Preview bar / human | Starts the coding agent; no round limit; only on `agent/*` branches |
-| `Preview: <url>` | pull request | `ci.yml` | Link; the one comment starting with `Preview: ` is edited in place |
+| `Preview: <url>` | pull request | `ci.yml` | Link; the one comment starting with `"Preview: "` is edited in place |
 | `Acceptance failed in <n> rounds...`, `The review failed in <n> rounds...` | pull request | Workflows | The pull request waits for the human |
 
 ## Checks
@@ -79,6 +79,8 @@ The workflow `image-scan-nightly.yml` scans the pinned base image every night an
 `build` also lints (`check`): ESLint (`frontend/eslint.config.js`: recommended rules of ESLint and typescript-eslint, plus the two classic React hooks rules) and knip (`frontend/knip.json`: unused files, exports and dependencies) for the frontend, and Error Prone for the Java code. Error Prone findings in `src/main` fail the build (`-Werror`); in `src/test` they only warn, because the acceptance tests, stages and fakes must not change in phase 2. typescript-eslint and knip need the TypeScript 6 API, so `typescript` in `frontend/package.json` is an alias of `@typescript/typescript6` and `typescript7` brings the compiler `tsc` (TypeScript 7) used by the build. `pnpm run lint` runs ESLint and knip alone.
 
 `build` also checks spelling (`check`): `typosCheck` (typos, English, `_typos.toml`, over the whole repository except the acceptance tests) and `spellCheckDe` (cspell with a German dictionary, `frontend/cspell.json`, over the acceptance tests and `frontend/src`). Both only report. `typos` comes from `.devcontainer/install-typos.sh` (pinned version and checksums), installed by the devcontainer, by `build` in `ci.yml` and by the coding agent in `agent.yml`; without it `typosCheck` is skipped with a warning. A correct word that is unknown goes into `words` of `cspell.json` (German) or `extend-words` of `_typos.toml` (German word in an English file). `.githooks/pre-commit` runs the same tools over the staged files.
+
+`build` also lints Markdown (`check`): markdownlint-cli2 with the default rules except line length, inline HTML, bold labels as headings, first line a heading and table pipe spacing (`.markdownlint.jsonc`; the vendored modularity skills also skip blank lines around headings and lists, bare URLs and fence languages, in `.claude/skills/.markdownlint.jsonc`, so they stay identical to upstream). It reports only; fix by hand. `pnpm run lint:md` in `frontend/` runs it alone, and `.githooks/pre-commit` runs it when a staged file is `.md`.
 
 Branch protection on `main`: pull request, the required checks (`build`, `review`, `acceptance`, `secret-scan`, `image-scan`, `smells`), admins exempt. The merge
 button repeats the check on the exact commit, squash merge. The list of required checks is set by `infra/github.sh` (run by `infra.yml`), so a new check is added there, in the commit that introduces it, not by hand in the settings.

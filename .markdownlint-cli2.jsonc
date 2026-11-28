@@ -1,0 +1,4 @@
+{
+  // Markdown lint (./gradlew markdownLint); the rules are in .markdownlint.jsonc.
+  "globs": ["*.md", "docs/**/*.md", ".claude/skills/**/*.md"]
+}

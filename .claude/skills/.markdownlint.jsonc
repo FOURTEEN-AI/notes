@@ -1,0 +1,9 @@
+{
+  // The vendored modularity skills stay identical to upstream (see CLAUDE.md), so the rules they
+  // break are off here.
+  "extends": "../../.markdownlint.jsonc",
+  "MD022": false,
+  "MD032": false,
+  "MD034": false,
+  "MD040": false
+}

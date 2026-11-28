@@ -122,6 +122,16 @@ tasks.register('frontendLint', Exec) {
 	outputs.upToDateWhen { true }
 }
 
+tasks.register('markdownLint', Exec) {
+	dependsOn 'frontendInstall'
+	workingDir = frontendDir
+	commandLine 'pnpm', 'run', 'lint:md'
+	inputs.files(frontendDir.file('package.json'), frontendDir.file('pnpm-lock.yaml'),
+			file('.markdownlint-cli2.jsonc'), file('.markdownlint.jsonc'), file('.claude/skills/.markdownlint.jsonc'))
+	inputs.files(fileTree(projectDir) { include '*.md', 'docs/**/*.md', '.claude/skills/**/*.md' })
+	outputs.upToDateWhen { true }
+}
+
 tasks.register('prettierApply', Exec) {
 	dependsOn 'frontendInstall'
 	workingDir = frontendDir
@@ -156,5 +166,5 @@ tasks.register('spellCheckDe', Exec) {
 }
 
 tasks.named('check') {
-	dependsOn 'prettierCheck', 'frontendLint', 'typosCheck', 'spellCheckDe'
+	dependsOn 'prettierCheck', 'frontendLint', 'typosCheck', 'spellCheckDe', 'markdownLint'
 }

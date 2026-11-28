@@ -21,7 +21,7 @@ Production is built and kept by `.github/workflows/infra.yml` (`infra/reconcile.
 `docs/plan.md`, step 10): on a push that changes `infra/` or `fly.toml`, every night, and on
 request (Actions, "Infra", "Run workflow"). It creates the Fly app, the unmanaged Postgres
 (`notes-fourteen-it-db`, 512 MB, snapshots for 30 days), the secrets, the `CNAME` `notes` at IONOS
-and the certificate for https://notes.fourteen-it.de, removes the extra machine of the first
+and the certificate for <https://notes.fourteen-it.de>, removes the extra machine of the first
 deploy, and repairs drift. Changes and failures land in the issue "Infrastructure drift".
 
 A human provides these once, as GitHub secrets (and the variable `FLY_ORG`), and nothing else:
@@ -75,7 +75,7 @@ The app talks to GitHub with a token, so the whole loop runs without opening Git
 Without `GITHUB_TOKEN` the ideas are hidden; without `PULL_REQUEST` the bar is.
 
 One-time setup: create a fine-grained personal access token at
-https://github.com/settings/personal-access-tokens/new, resource owner `FOURTEEN-AI`, only the
+<https://github.com/settings/personal-access-tokens/new>, resource owner `FOURTEEN-AI`, only the
 repository `FOURTEEN-AI/notes`, permissions Issues, Pull requests and Contents: read and write.
 The repository is public, so reading check runs and workflow runs needs no further permission.
 
