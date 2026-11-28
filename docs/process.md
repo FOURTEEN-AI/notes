@@ -6,6 +6,24 @@ only the current state. Derived from `.github/workflows/*.yml`, `.github/accepta
 
 ## From idea to merge
 
+```mermaid
+flowchart LR
+    idea["Human: idea in production"] -->|label refine| refine["Refine agent"]
+    refine -->|questions| chat["Idea chat"]
+    chat -->|answer| refine
+    refine -->|Gherkin proposal| approve{"Human: Freigeben?"}
+    approve -->|no, text answer| refine
+    approve -->|label agent| phase1["Coding agent, phase 1: tests"]
+    phase1 --> acc{"acceptance"}
+    acc -->|red, round| phase1
+    acc -->|green| phase2["Coding agent, phase 2: code"]
+    phase2 --> checks{"build, smells, review"}
+    checks -->|red, round| phase2
+    checks -->|green| preview["Preview and demo tour"]
+    preview -->|feedback| phase2
+    preview -->|merge| prod["Production"]
+```
+
 | # | Who | What | Trigger / result |
 |---|-----|------|------------------|
 | 1 | Human | Submits title and description in production | Issue with label `refine` |
@@ -81,6 +99,8 @@ The workflow `image-scan-nightly.yml` scans the pinned base image every night an
 `build` also checks formatting (`check`): Spotless (google-java-format AOSP style, 4 spaces, unused imports removed, imports sorted) for Java and Prettier (`frontend/.prettierrc.json`) for `frontend/src` and its config files (`*.ts`, `*.js`, `*.json`). `./gradlew format` fixes both (`pnpm run format` only the frontend).
 
 `build` also lints (`check`): ESLint (`frontend/eslint.config.js`: recommended rules of ESLint and typescript-eslint, plus the two classic React hooks rules) and knip (`frontend/knip.json`: unused files, exports and dependencies) for the frontend, and Error Prone for the Java code. Error Prone findings in `src/main` fail the build (`-Werror`); in `src/test` they only warn, because the acceptance tests, stages and fakes must not change in phase 2. typescript-eslint and knip need the TypeScript 6 API, so `typescript` in `frontend/package.json` is an alias of `@typescript/typescript6` and `typescript7` brings the compiler `tsc` (TypeScript 7) used by the build. `pnpm run lint` runs ESLint and knip alone.
+
+`build` also renders the Mermaid diagrams (`check`): `diagramCheck` runs `.github/diagrams.sh`, which renders every ` ```mermaid ` block of the tracked Markdown files with mermaid-cli (`frontend/package.json`; its Chrome download is switched off in `frontend/pnpm-workspace.yaml`, it uses the Chrome of the machine, `PUPPETEER_EXECUTABLE_PATH`, or Playwright's) and fails with file, line and the parser's message. Without a browser it is skipped with a warning locally; with `CI=true` it fails. `.githooks/pre-commit` runs it over the staged `.md` files.
 
 `build` also checks spelling (`check`): `typosCheck` (typos, English, `_typos.toml`, over the whole repository except the acceptance tests) and `spellCheckDe` (cspell with a German dictionary, `frontend/cspell.json`, over the acceptance tests and `frontend/src`). Both only report. `typos` comes from `.devcontainer/install-typos.sh` (pinned version and checksums), installed by the devcontainer, by `build` in `ci.yml` and by the coding agent in `agent.yml`; without it `typosCheck` is skipped with a warning. A correct word that is unknown goes into `words` of `cspell.json` (German) or `extend-words` of `_typos.toml` (German word in an English file). `.githooks/pre-commit` runs the same tools over the staged files.
 

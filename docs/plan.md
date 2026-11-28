@@ -661,6 +661,34 @@ unknown to lychee.
   links
 - [ ] The issue is closed by the first run without findings
 
+## Step 12: diagrams in the docs must render
+
+**Result:** a Mermaid diagram in a Markdown file that does not render fails the build, the
+pre-commit hook and CI, with file, line and the parser's message.
+
+**Scope**
+
+- `.github/diagrams.sh` renders every ` ```mermaid ` block of the tracked `*.md` with mermaid-cli
+  (`@mermaid-js/mermaid-cli`, pinned by the lock file) and the Chrome of the machine; the Chrome
+  download of puppeteer is off (`frontend/pnpm-workspace.yaml`).
+- Gradle task `diagramCheck`, a step of `check`. Without a browser it is skipped with a warning;
+  with `CI=true` it fails. `.githooks/pre-commit` checks the staged `.md` files.
+- First diagram: the way from idea to merge in [process.md](process.md).
+
+**Process:** built in a local session. [process.md](process.md) and `CLAUDE.md` are updated.
+
+**Not in this step:** PlantUML or Graphviz, rendered images in the repository, diagrams outside
+Markdown, a separate required check (it is part of `build`).
+
+**Risks:** Chrome makes `build` slower and one more thing that can fail on a runner; the render
+needs the Mermaid version of the lock file, so a Mermaid update can break an old diagram.
+
+**Done when**
+
+- [x] `./gradlew build` fails on a Mermaid block that does not render, and passes without
+- [ ] CI `build` fails on it in a pull request
+- [x] `process.md` and `CLAUDE.md` describe where the check runs
+
 ## Candidates for later steps
 
 Not planned, only to keep ideas. The order is decided when a step is done.

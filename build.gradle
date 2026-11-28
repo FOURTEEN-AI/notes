@@ -132,6 +132,17 @@ tasks.register('markdownLint', Exec) {
 	outputs.upToDateWhen { true }
 }
 
+// Every ```mermaid block of the Markdown files must render (.github/diagrams.sh). Skipped with a
+// warning without a Chrome; CI has one and is the hard gate.
+tasks.register('diagramCheck', Exec) {
+	dependsOn 'frontendInstall'
+	workingDir = rootDir
+	commandLine '.github/diagrams.sh'
+	inputs.files(frontendDir.file('package.json'), frontendDir.file('pnpm-lock.yaml'), file('.github/diagrams.sh'))
+	inputs.files(fileTree(projectDir) { include '*.md', 'docs/**/*.md', '.claude/skills/**/*.md' })
+	outputs.upToDateWhen { true }
+}
+
 tasks.register('prettierApply', Exec) {
 	dependsOn 'frontendInstall'
 	workingDir = frontendDir
@@ -166,5 +177,5 @@ tasks.register('spellCheckDe', Exec) {
 }
 
 tasks.named('check') {
-	dependsOn 'prettierCheck', 'frontendLint', 'typosCheck', 'spellCheckDe', 'markdownLint'
+	dependsOn 'prettierCheck', 'frontendLint', 'typosCheck', 'spellCheckDe', 'markdownLint', 'diagramCheck'
 }

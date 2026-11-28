@@ -12,6 +12,8 @@ is in [docs/process.md](docs/process.md): update it at the end of every step.
   German files, `frontend/cspell.json`). A correct word that is unknown goes into the word list of
   that config, never into an inline ignore. `.devcontainer/install-typos.sh` installs `typos`.
 - Markdown (`*.md`, rules in `.markdownlint.jsonc`) is linted with markdownlint-cli2: `./gradlew build` fails on findings, `pnpm run lint:md` in `frontend/` runs it alone, and `.githooks/pre-commit` runs it on commits with `.md` files.
+- Diagrams: a ```` ```mermaid ```` block in a `*.md` must render. `./gradlew build` fails on one that
+  does not (`.github/diagrams.sh`, needs Chrome; also in `.githooks/pre-commit`).
 - Run locally: `./gradlew bootTestRun` (port 8080, login dev/dev), and for frontend work also
   `pnpm dev` in `frontend/` (port 5173, proxies `/api`).
 - Deploy: every push to `main` is built, tested and deployed by `.github/workflows/ci.yml`.
