@@ -72,6 +72,10 @@ a workflow or count as approval.
 | `secret-scan` | `ci.yml` `secret-scan` | yes | yes | gitleaks over commits, description and comments |
 | `image-scan` | `ci.yml` `image-scan` | yes | yes | Builds the image from the jar of `build` and scans it with Trivy (`.github/image-scan.sh`, also runnable locally): OS packages with a fix for a HIGH or CRITICAL vulnerability, and the Dockerfile. `deploy` and `preview` wait for it. Skipped (green) in phase 1 (no jar). The base image is pinned by digest in the `Dockerfile`, so the build of Fly gets the image that was scanned; Dependabot moves the digest. Accepted findings go into `.trivyignore` with a reason and an expiry date |
 
+`build` also checks the links of the Markdown files offline (`.github/links.sh offline`, lychee, `.lychee.toml`): relative file links and `#anchors`. `.github/links.test.sh` tests the script against a fixture. `.devcontainer/install-lychee.sh` (pinned version and checksums) installs lychee for `build`, the nightly check and the devcontainer.
+
+The workflow `links-nightly.yml` checks every URL of the Markdown files and the live app with its JGiven report (`.github/links.sh online`, logged in; the login goes only to the host of the app) every night and opens or updates the issue "Broken links" while there are findings; it closes it when they are gone. A link that only the checker cannot reach goes into `exclude` of `.lychee.toml` with a reason. It blocks nothing and starts no agent.
+
 The workflow `image-scan-nightly.yml` scans the pinned base image every night and opens or updates the issue "Vulnerabilities in the base image" while there are findings; it closes it when they are gone. It never blocks a deploy.
 
 `build` also checks formatting (`check`): Spotless (google-java-format AOSP style, 4 spaces, unused imports removed, imports sorted) for Java and Prettier (`frontend/.prettierrc.json`) for `frontend/src` and its config files (`*.ts`, `*.js`, `*.json`). `./gradlew format` fixes both (`pnpm run format` only the frontend).
@@ -132,6 +136,7 @@ Names only. The GitHub token is the job's `github.token` with the permissions li
 | refine | `CLAUDE_CODE_OAUTH_TOKEN` | contents: read, issues: write | no |
 | `dependency-updates` | none | contents, pull-requests, actions: write | no (`pull_request_target`, only pull requests of Dependabot in this repository; it merges, and starts `ci.yml` and `agent.yml`) |
 | `deploy` | `FLY_API_TOKEN` | default | only the built jar |
+| `links-nightly` | `APP_LOGIN_NAME`, `APP_LOGIN_PASSWORD` (only in the check step) | contents: read, issues: write | no (only `main`) |
 | `infra-test` | `FLY_ORG_TOKEN`, `IONOS_API_KEY` | contents: read | no (only `main`) |
 | `infra` | `FLY_ORG_TOKEN`, `APP_LOGIN_NAME`, `APP_LOGIN_PASSWORD`, `APP_GITHUB_TOKEN`, `IONOS_API_KEY`, `INFRA_GITHUB_TOKEN` (administration: write, only in the step of `github.sh`) | contents: read, issues: write | no (only `main`) |
 | `preview` | `FLY_ORG_TOKEN`, `PREVIEW_LOGIN_NAME`, `PREVIEW_LOGIN_PASSWORD`, `PREVIEW_GITHUB_TOKEN` | pull-requests: write | only the built jar, and the scripts in `infra/` of the pull request (as the inline shell in the workflow before) |

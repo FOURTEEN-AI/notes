@@ -609,6 +609,58 @@ English typo.
 - [ ] CI `build` fails on a typo in a pull request
 - [x] `process.md` and `CLAUDE.md` describe where the check runs
 
+## Step 11: broken links in the documentation and in the app are found
+
+**Result:** a link that no longer works, in a Markdown file or in the live app and its test
+report, shows up in one issue the next morning. A broken relative link or anchor does not even
+reach `main`.
+
+**Scope**
+
+- [lychee](https://github.com/lycheeverse/lychee), installed by a version-pinned script with
+  pinned checksums (`.devcontainer/install-lychee.sh`, like gitleaks and Trivy), no third-party
+  action. `.github/links.sh` runs it the same in CI and in the devcontainer; configuration in
+  `.lychee.toml`.
+- `links.sh offline`, a step of `build` and so no new required check: relative file links and
+  `#anchors` of every Markdown file, no network, no secret.
+- `links-nightly.yml`, every night and on request, only code of `main`: `links.sh online` checks
+  every URL of the Markdown files and the live app (`https://notes.fourteen-it.de/` and the
+  JGiven report), logged in with `APP_LOGIN_NAME` and `APP_LOGIN_PASSWORD`. The login is a basic
+  auth of lychee that is sent only to the host of the app, never to a link found on its pages.
+  Like the nightly image scan it opens or updates one issue "Broken links" with the report (file,
+  line, status) while there are findings and closes it when they are gone. It blocks nothing and
+  starts no agent.
+- A link is a finding as soon as it is broken after lychee's retries. No second night of grace.
+  A link that only the checker cannot reach (a bot block, a login) goes into `exclude` in
+  `.lychee.toml` with the reason in a comment above it.
+- Test: `.github/links.test.sh` (a step of `build`) builds a fixture with working and dead file
+  links, anchors and URLs and a local app with a login; the script must report exactly the dead
+  ones and must not send the login to another host.
+
+**Process:** built in a local session and committed directly to `main`, including the workflow.
+[process.md](process.md) is updated.
+
+**Not in this step:** who fixes a reported link (the issue carries no label; a human decides, an
+agent for it is a candidate for later), links inside the notes that users save, crawling the pages
+of the live app beyond its start page and the report's start page (the app is a single page whose
+links appear only in the browser, and lychee checks the links of a page, not the pages behind
+them), an offline check of links in code comments.
+
+**Risks:** external sites block bots or rate-limit, so the issue may name links that work in a
+browser; each such link costs one `exclude` entry. The nightly job holds the app's login and runs
+lychee over the Markdown files of `main`, so a link there makes a request with a header of lychee
+only to the app's host. Anchor checks cover Markdown headings; a hand-written `id` in HTML is
+unknown to lychee.
+
+**Done when**
+
+- [x] `links.test.sh` shows that the script reports exactly the dead file links, anchors and URLs
+- [ ] A dead relative link or anchor fails `build`
+- [ ] A dead external URL in a Markdown file opens the issue "Broken links" in the next night
+- [ ] The nightly run reaches the live app and the report with the login and reports their dead
+  links
+- [ ] The issue is closed by the first run without findings
+
 ## Candidates for later steps
 
 Not planned, only to keep ideas. The order is decided when a step is done.

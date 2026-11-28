@@ -40,6 +40,10 @@ A rotated secret takes effect with the next run of `infra.yml` and the next depl
 The app runs on one machine (`--ha=false` in CI). `infra/restore-check.sh` restores the latest
 snapshot of the database into a scratch Postgres every Monday night and fails if it does not work.
 
+Links: `build` checks the relative links and anchors of the Markdown files (`.github/links.sh
+offline`, lychee). `links-nightly.yml` checks every URL and the live app every night and keeps one
+issue "Broken links" while there are findings (`docs/plan.md`, step 11).
+
 ## Agents
 
 A new idea is an issue with the label `refine`. `.github/workflows/refine.yml` starts the refine agent on it: it

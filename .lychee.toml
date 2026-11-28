@@ -1,0 +1,9 @@
+# Link check (docs/plan.md, step 11); run by .github/links.sh. A link that is broken after the
+# retries is a finding at once. A link that is only broken for the checker (a bot block, a login)
+# goes into `exclude` with the reason in a comment above it, never without one.
+include_fragments = "anchor-only"
+max_retries = 2
+timeout = 20
+no_progress = true
+
+exclude = []

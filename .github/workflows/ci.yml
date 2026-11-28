@@ -91,12 +91,17 @@ jobs:
       # Without it `typosCheck` of `./gradlew build` is skipped with a warning.
       - name: Install typos
         run: .devcontainer/install-typos.sh "$HOME/.local/bin"
+      # Relative links and anchors of the Markdown files, offline (docs/plan.md, step 11).
+      - name: Install lychee
+        run: .devcontainer/install-lychee.sh "$HOME/.local/bin"
       - run: ./gradlew compileTestJava
         if: steps.phase.outputs.phase1 == 'true'
       - run: ./gradlew build
         if: steps.phase.outputs.phase1 != 'true'
       - run: node --test .github/acceptance/criteria.test.mjs .github/acceptance/check.test.mjs .github/acceptance/stages.test.mjs .github/acceptance/phase.test.mjs .github/acceptance/conflict.test.mjs
       - run: infra/test/run.sh
+      - run: .github/links.test.sh
+      - run: .github/links.sh offline
       - uses: actions/upload-artifact@v7
         if: steps.phase.outputs.phase1 != 'true'
         with:

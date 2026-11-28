@@ -1,0 +1,55 @@
+name: Links nightly
+
+# Links rot without a commit (docs/plan.md, step 11). Checks every URL of the Markdown files and
+# the live app with its JGiven report, logged in. Opens or updates one issue while there are
+# findings and closes it when they are gone. Never touches a deploy. Runs only code of `main`.
+
+on:
+  schedule:
+    - cron: "43 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TITLE: Broken links
+      REPORT: ${{ runner.temp }}/links-report.md
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install lychee
+        run: .devcontainer/install-lychee.sh "$RUNNER_TEMP/bin" && echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Check the links
+        env:
+          LIVE_LOGIN_NAME: ${{ secrets.APP_LOGIN_NAME }}
+          LIVE_LOGIN_PASSWORD: ${{ secrets.APP_LOGIN_PASSWORD }}
+        run: |
+          # lychee: 0 all links work, 2 broken links, anything else is a failure of the tool itself.
+          status=0
+          .github/links.sh online || status=$?
+          case "$status" in
+            0) echo "broken=false" >> "$GITHUB_ENV" ;;
+            2) echo "broken=true" >> "$GITHUB_ENV" ;;
+            *) echo "lychee failed with status $status" >&2; exit 1 ;;
+          esac
+      - name: Open, update or close the issue
+        run: |
+          number=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number,title \
+            --jq "[.[] | select(.title == \"$TITLE\")] | first | .number // empty")
+          if [ "$broken" = false ]; then
+            [ -z "$number" ] || gh issue close "$number" --comment "No broken links in the last nightly check."
+          else
+            {
+              echo "Nightly check of the Markdown files and of the live app (\`.github/links.sh online\`)."
+              echo
+              cat "$REPORT"
+              echo
+              echo "Fix: correct or remove the link, or add it to \`exclude\` in \`.lychee.toml\` with the reason in a comment."
+            } > "$RUNNER_TEMP/body.md"
+            if [ -n "$number" ]; then gh issue edit "$number" --body-file "$RUNNER_TEMP/body.md"
+            else gh issue create --title "$TITLE" --body-file "$RUNNER_TEMP/body.md"; fi
+          fi
