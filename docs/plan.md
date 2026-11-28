@@ -624,8 +624,9 @@ reach `main`.
 - `links.sh offline`, a step of `build` and so no new required check: relative file links and
   `#anchors` of every Markdown file, no network, no secret.
 - `links-nightly.yml`, every night and on request, only code of `main`: `links.sh online` checks
-  every URL of the Markdown files and the live app (`https://notes.fourteen-it.de/` and the
-  JGiven report), logged in with `APP_LOGIN_NAME` and `APP_LOGIN_PASSWORD`. The login is a basic
+  every URL of the Markdown files and the live app (the links of `https://notes.fourteen-it.de/`,
+  and the address of the JGiven report; its pages are an Angular template whose `{{...}}` links
+  are no links), logged in with `APP_LOGIN_NAME` and `APP_LOGIN_PASSWORD`. The login is a basic
   auth of lychee that is sent only to the host of the app, never to a link found on its pages.
   Like the nightly image scan it opens or updates one issue "Broken links" with the report (file,
   line, status) while there are findings and closes it when they are gone. It blocks nothing and
@@ -642,7 +643,7 @@ reach `main`.
 
 **Not in this step:** who fixes a reported link (the issue carries no label; a human decides, an
 agent for it is a candidate for later), links inside the notes that users save, crawling the pages
-of the live app beyond its start page and the report's start page (the app is a single page whose
+of the live app beyond its start page, and the content of the report (the app is a single page whose
 links appear only in the browser, and lychee checks the links of a page, not the pages behind
 them), an offline check of links in code comments.
 

@@ -92,7 +92,7 @@ a workflow or count as approval.
 
 `build` also checks the links of the Markdown files offline (`.github/links.sh offline`, lychee, `.lychee.toml`): relative file links and `#anchors`. `.github/links.test.sh` tests the script against a fixture. `.devcontainer/install-lychee.sh` (pinned version and checksums) installs lychee for `build`, the nightly check and the devcontainer.
 
-The workflow `links-nightly.yml` checks every URL of the Markdown files and the live app with its JGiven report (`.github/links.sh online`, logged in; the login goes only to the host of the app) every night and opens or updates the issue "Broken links" while there are findings; it closes it when they are gone. A link that only the checker cannot reach goes into `exclude` of `.lychee.toml` with a reason. It blocks nothing and starts no agent.
+The workflow `links-nightly.yml` checks every URL of the Markdown files and the live app and the address of its JGiven report (`.github/links.sh online`, logged in; the login goes only to the host of the app) every night and opens or updates the issue "Broken links" while there are findings; it closes it when they are gone. A link that only the checker cannot reach goes into `exclude` of `.lychee.toml` with a reason. It blocks nothing and starts no agent.
 
 The workflow `image-scan-nightly.yml` scans the pinned base image every night and opens or updates the issue "Vulnerabilities in the base image" while there are findings; it closes it when they are gone. It never blocks a deploy.
 
