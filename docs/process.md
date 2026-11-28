@@ -176,6 +176,11 @@ Parallel local sessions each work in their own git worktree (`claude -w <name>`,
 `./gradlew build` and `git push origin HEAD:main`. The hook `.githooks/pre-commit` also refuses a
 commit on `main` in the main checkout while another worktree exists.
 
+The Claude Code hook `.claude/hooks/own-work-check.sh` (`.claude/settings.json`) stops the first
+`git commit` of a local session and asks it whether every staged file is its own work. The session
+unstages foreign files and repeats the commit with `OWN_WORK_CHECKED=1` in front. A git hook
+cannot ask the session, so this is a Claude Code hook, not part of `.githooks/`.
+
 The hook `.githooks/pre-push` refuses a push while `origin` has commits of the branch that you do
 not have; `git pull` rebases (set up by `.devcontainer/post-create.sh`).
 
