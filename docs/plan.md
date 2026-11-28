@@ -563,6 +563,52 @@ is not known, so the scripts only ever see what they ask for.
 - [ ] A new required check is set by the commit that adds it to `github.sh`
 - [x] The README has no setup command left that a human types (inputs only)
 
+## Step 11: typos in the repository are caught before they are committed
+
+**Result:** a typo in code, comments, docs or German UI texts fails the build, the pre-commit hook
+and CI, with file and line. Nobody has to find them by reading.
+
+**Scope**
+
+- English: [typos](https://github.com/crate-ci/typos), config `_typos.toml`, over the whole
+  repository except the acceptance tests and the lock file. Installed by the pinned and
+  checksummed `.devcontainer/install-typos.sh` (like gitleaks and Trivy).
+- German: cspell with `@cspell/dict-de-de` (`frontend/cspell.json`, `pnpm run spell`) over the
+  German files: the acceptance tests and the TypeScript sources of the frontend (UI texts).
+  Compound words are allowed.
+- Words that are correct but unknown go into `words` of `cspell.json` (German) or
+  `extend-words` of `_typos.toml` (German words in English files, such as the scenarios quoted in
+  the docs). No inline ignores.
+- Gradle tasks `typosCheck` and `spellCheckDe`, steps of `check`, so of `./gradlew build`. They
+  only report; `./gradlew format` does not touch typos. Without the `typos` binary `typosCheck`
+  is skipped with a warning (CI installs it and is the hard gate).
+- `.githooks/pre-commit` checks the staged files (typos, and cspell for the German ones).
+- `ci.yml` `build` and the coding agent in `agent.yml` install typos before `./gradlew build`.
+  No new required check: the spell check is part of `build`.
+- The first run found no real typo; the German words it flagged are in the two word lists.
+
+**Process:** built in a local session and committed directly to `main`. [process.md](process.md)
+and the build notes in `CLAUDE.md` are updated.
+
+**Decision, two tools:** typos is fast and quiet on identifiers but knows only English; cspell
+knows German but its dictionary has gaps (lower-case plurals such as `notizen` after splitting an
+identifier) and needs a word list. LanguageTool would check grammar too, but is a heavy Java
+service and noisy on code. Using cspell for everything was rejected: too noisy on English code.
+
+**Not in this step:** automatic fixing, grammar checks, spell checking the commit messages or the
+texts users type into the app, a check of the pull request text.
+
+**Risks:** a German word that the dictionary lacks fails the build until it is added to the list,
+for agents too (they can edit the lists). Words in `extend-words` hide the same word as an
+English typo.
+
+**Done when**
+
+- [x] `./gradlew build` fails on a typo in English and in German text, and passes without
+- [x] The pre-commit hook refuses a commit with a typo in a staged file
+- [ ] CI `build` fails on a typo in a pull request
+- [x] `process.md` and `CLAUDE.md` describe where the check runs
+
 ## Candidates for later steps
 
 Not planned, only to keep ideas. The order is decided when a step is done.

@@ -88,6 +88,9 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
+      # Without it `typosCheck` of `./gradlew build` is skipped with a warning.
+      - name: Install typos
+        run: .devcontainer/install-typos.sh "$HOME/.local/bin"
       - run: ./gradlew compileTestJava
         if: steps.phase.outputs.phase1 == 'true'
       - run: ./gradlew build

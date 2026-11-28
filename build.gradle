@@ -132,6 +132,29 @@ tasks.register('format') {
 	dependsOn 'spotlessApply', 'prettierApply'
 }
 
+// Spell check: typos for English (`_typos.toml`), cspell for the German files (`frontend/cspell.json`).
+// Both only report. Without the typos binary (.devcontainer/install-typos.sh) it is skipped with a
+// warning; CI installs it.
+tasks.register('typosCheck', Exec) {
+	// The daemon may have started with another PATH than the shell, so ~/.local/bin is looked at too.
+	def dirs = (System.getenv('PATH') ?: '').split(File.pathSeparator).toList() + "${System.getProperty('user.home')}/.local/bin"
+	def typos = dirs.collect { new File(it, 'typos') }.find { it.canExecute() }
+	onlyIf {
+		if (typos == null) {
+			logger.warn('typosCheck skipped: typos is not installed (run .devcontainer/install-typos.sh); CI checks anyway.')
+		}
+		typos != null
+	}
+	workingDir = rootDir
+	commandLine typos ?: 'typos', '--format', 'brief'
+}
+
+tasks.register('spellCheckDe', Exec) {
+	dependsOn 'frontendInstall'
+	workingDir = frontendDir
+	commandLine 'pnpm', 'run', 'spell'
+}
+
 tasks.named('check') {
-	dependsOn 'prettierCheck', 'frontendLint'
+	dependsOn 'prettierCheck', 'frontendLint', 'typosCheck', 'spellCheckDe'
 }

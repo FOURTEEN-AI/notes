@@ -124,6 +124,13 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
+      # `./gradlew build` skips `typosCheck` without the binary; the agent must see typos before CI.
+      # Script from `main`, not from the branch.
+      - name: Install typos
+        run: |
+          git show origin/main:.devcontainer/install-typos.sh > "$RUNNER_TEMP/install-typos.sh"
+          chmod +x "$RUNNER_TEMP/install-typos.sh"
+          "$RUNNER_TEMP/install-typos.sh" "$HOME/.local/bin"
       # The smell check of CI (`smells`, docs/plan.md, step 9), to run before a push that changes
       # production code. Tools and script from `main`, not from the branch.
       - name: Install habit-hooks

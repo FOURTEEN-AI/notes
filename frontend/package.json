@@ -9,17 +9,20 @@
     "build": "tsc --noEmit && vite build",
     "format": "prettier --write src *.ts *.js *.json index.html",
     "format:check": "prettier --check src *.ts *.js *.json index.html",
-    "lint": "eslint . && knip"
+    "lint": "eslint . && knip",
+    "spell": "cspell --no-progress --no-summary \"src/**/*.{ts,tsx}\" \"../src/test/java/de/fourteen/notes/acceptance/**\""
   },
   "dependencies": {
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@cspell/dict-de-de": "^4.1.4",
     "@eslint/js": "^10.0.1",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "cspell": "^10.5.2",
     "eslint": "^10.15.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.14.0",
