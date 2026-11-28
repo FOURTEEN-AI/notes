@@ -1,6 +1,6 @@
 name: Links nightly
 
-# Links rot without a commit (docs/plan.md, step 11). Checks every URL of the Markdown files and
+# Links rot without a commit (docs/plan.md, step 12). Checks every URL of the Markdown files and
 # the live app with its JGiven report, logged in. Opens or updates one issue while there are
 # findings and closes it when they are gone. Never touches a deploy. Runs only code of `main`.
 

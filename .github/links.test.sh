@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Test of .github/links.sh (docs/plan.md, step 11): a fixture with working and dead links against
+# Test of .github/links.sh (docs/plan.md, step 12): a fixture with working and dead links against
 # local servers. The script must report exactly the dead ones, and send the login only to the
 # live app. Needs lychee and node; no network, no secrets.
 set -uo pipefail

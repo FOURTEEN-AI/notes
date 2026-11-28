@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks the links of the Markdown files (docs/plan.md, step 11). Needs lychee
+# Checks the links of the Markdown files (docs/plan.md, step 12). Needs lychee
 # (.devcontainer/install-lychee.sh).
 #   links.sh offline [file...]  relative links and #anchors, no network (a step of `build`)
 #   links.sh online [file...]   also every URL, and the live app (the nightly workflow)

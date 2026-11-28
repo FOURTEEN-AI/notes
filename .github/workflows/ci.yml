@@ -91,7 +91,7 @@ jobs:
       # Without it `typosCheck` of `./gradlew build` is skipped with a warning.
       - name: Install typos
         run: .devcontainer/install-typos.sh "$HOME/.local/bin"
-      # Relative links and anchors of the Markdown files, offline (docs/plan.md, step 11).
+      # Relative links and anchors of the Markdown files, offline (docs/plan.md, step 12).
       - name: Install lychee
         run: .devcontainer/install-lychee.sh "$HOME/.local/bin"
       - run: ./gradlew compileTestJava

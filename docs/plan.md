@@ -609,7 +609,7 @@ English typo.
 - [ ] CI `build` fails on a typo in a pull request
 - [x] `process.md` and `CLAUDE.md` describe where the check runs
 
-## Step 11: broken links in the documentation and in the app are found
+## Step 12: broken links in the documentation and in the app are found
 
 **Result:** a link that no longer works, in a Markdown file or in the live app and its test
 report, shows up in one issue the next morning. A broken relative link or anchor does not even
@@ -661,7 +661,7 @@ unknown to lychee.
 - [x] The nightly run reaches the live app and the address of the report with the login
 - [x] The issue is closed by the first run without findings
 
-## Step 12: diagrams in the docs must render
+## Step 13: diagrams in the docs must render
 
 **Result:** a Mermaid diagram in a Markdown file that does not render fails the build, the
 pre-commit hook and CI, with file, line and the parser's message.

@@ -42,7 +42,7 @@ snapshot of the database into a scratch Postgres every Monday night and fails if
 
 Links: `build` checks the relative links and anchors of the Markdown files (`.github/links.sh
 offline`, lychee). `links-nightly.yml` checks every URL and the live app every night and keeps one
-issue "Broken links" while there are findings (`docs/plan.md`, step 11).
+issue "Broken links" while there are findings (`docs/plan.md`, step 12).
 
 ## Agents
 
