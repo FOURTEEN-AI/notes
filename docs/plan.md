@@ -686,7 +686,7 @@ needs the Mermaid version of the lock file, so a Mermaid update can break an old
 **Done when**
 
 - [x] `./gradlew build` fails on a Mermaid block that does not render, and passes without
-- [ ] CI `build` fails on it in a pull request
+- [x] CI `build` fails on it in a pull request (PR #34, throwaway)
 - [x] `process.md` and `CLAUDE.md` describe where the check runs
 
 ## Candidates for later steps
