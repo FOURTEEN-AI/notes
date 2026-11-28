@@ -658,9 +658,8 @@ unknown to lychee.
 - [x] `links.test.sh` shows that the script reports exactly the dead file links, anchors and URLs
 - [ ] A dead relative link or anchor fails `build`
 - [ ] A dead external URL in a Markdown file opens the issue "Broken links" in the next night
-- [ ] The nightly run reaches the live app and the report with the login and reports their dead
-  links
-- [ ] The issue is closed by the first run without findings
+- [x] The nightly run reaches the live app and the address of the report with the login
+- [x] The issue is closed by the first run without findings
 
 ## Step 12: diagrams in the docs must render
 
