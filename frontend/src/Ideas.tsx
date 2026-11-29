@@ -155,7 +155,7 @@ export function Ideas() {
     const response = await fetch('/api/ideas', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title: text.split('\n')[0].slice(0, 80), description: text }),
+      body: JSON.stringify({ title: (text.split('\n')[0] ?? '').slice(0, 80), description: text }),
     });
     if (!response.ok) {
       setError('Idee konnte nicht eingereicht werden.');
