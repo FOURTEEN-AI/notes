@@ -19,6 +19,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 /** Feature ideas and their chats, all kept on GitHub. */
@@ -57,7 +58,7 @@ public class IdeaService {
                     boolean running =
                             agentRuns.contains(issue.number())
                                     || (pr != null && agentRuns.contains(pr.number()));
-                    Checks checks = pr == null ? null : github.checks(pr.sha());
+                    @Nullable Checks checks = pr == null ? null : github.checks(pr.sha());
                     return new Idea(
                             issue.number(),
                             issue.title(),

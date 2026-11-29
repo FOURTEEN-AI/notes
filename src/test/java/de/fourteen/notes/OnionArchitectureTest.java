@@ -25,7 +25,9 @@ class OnionArchitectureTest {
     void domain_uses_only_the_jdk() throws IOException {
         assertThat(imports("domain"))
                 .allSatisfy(i ->
-                        assertThat(i).matches("(java\\.|de\\.fourteen\\.notes\\.domain\\.).*"));
+                        assertThat(i)
+                                .matches(
+                                        "(java\\.|org\\.jspecify\\.annotations\\.|de\\.fourteen\\.notes\\.domain\\.).*"));
     }
 
     @Test
@@ -57,7 +59,7 @@ class OnionArchitectureTest {
     void every_class_lives_in_a_ring() throws IOException {
         try (Stream<Path> files = Files.list(SOURCES)) {
             assertThat(files.filter(Files::isRegularFile).map(p -> p.getFileName().toString()))
-                    .containsExactly("NotesApplication.java");
+                    .containsExactlyInAnyOrder("NotesApplication.java", "package-info.java");
         }
     }
 

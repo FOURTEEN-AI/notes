@@ -28,7 +28,10 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-restclient'
 	runtimeOnly 'org.postgresql:postgresql'
 
+	// JSpecify: @NullMarked packages and @Nullable, which NullAway enforces (see compileJava).
+	implementation 'org.jspecify:jspecify:1.0.1'
 	errorprone 'com.google.errorprone:error_prone_core:2.53.0'
+	errorprone 'com.uber.nullaway:nullaway:0.14.4'
 
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
@@ -37,16 +40,38 @@ dependencies {
 	testImplementation 'org.testcontainers:testcontainers-postgresql'
 	testImplementation 'com.tngtech.jgiven:jgiven-junit5:3.0.0'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	// TypeSensorTest runs Error Prone and NullAway on snippets that must not compile.
+	testImplementation 'com.google.errorprone:error_prone_core:2.53.0'
+	testImplementation 'com.uber.nullaway:nullaway:0.14.4'
 }
 
 // Error Prone findings in production code fail the build. Test code only warns: the acceptance
 // tests, stages and fakes are checked files that a coding agent must not change in phase 2.
+//
+// Type checks beyond the compiler, errors in production code: NullAway in every @NullMarked package
+// (a null where none is declared does not compile) and a switch over an enum that misses a case.
 tasks.named('compileJava') {
 	options.compilerArgs << '-Werror'
+	options.errorprone {
+		check('NullAway', net.ltgt.gradle.errorprone.CheckSeverity.ERROR)
+		check('MissingCasesInEnumSwitch', net.ltgt.gradle.errorprone.CheckSeverity.ERROR)
+		option('NullAway:OnlyNullMarked', 'true')
+	}
+}
+
+tasks.named('compileTestJava') {
+	options.errorprone.check('NullAway', net.ltgt.gradle.errorprone.CheckSeverity.OFF)
 }
 
 tasks.named('test') {
 	useJUnitPlatform()
+	// Error Prone runs inside the test JVM (TypeSensorTest) and needs the javac internals.
+	['api', 'code', 'comp', 'file', 'main', 'model', 'parser', 'processing', 'tree', 'util'].each {
+		jvmArgs "--add-exports=jdk.compiler/com.sun.tools.javac.${it}=ALL-UNNAMED"
+	}
+	['code', 'comp'].each {
+		jvmArgs "--add-opens=jdk.compiler/com.sun.tools.javac.${it}=ALL-UNNAMED"
+	}
 }
 
 
