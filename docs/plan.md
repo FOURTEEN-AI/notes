@@ -807,6 +807,86 @@ on purpose.
 - [ ] Slice 3d: the domain has no unwrapped `String`, `int`, `long` or `double`
 - [ ] `process.md` and `CLAUDE.md` describe where each check runs and the two rules
 
+## Step 15: documents are checked against a schema that someone else owns or that is declared
+
+**Result:** a payload or a config file that violates a declared JSON Schema or OpenAPI definition
+fails the build with the failing field and the rule, so the coding agent can fix it by itself. The
+four places, in this order: the answers that the infra tests fake for IONOS, the fake of the
+GitHub API, the JSON that agents write for our own code, and the config files of tools.
+
+**Scope**
+
+- Reading: the sensor is a validator (ajv, run by Node scripts like those in `.github/acceptance/`)
+  against a schema that is not derived from the code it checks. Where the owner of an API publishes
+  a description (IONOS, GitHub), it is vendored; where nobody does (our own JSON), we declare it. A
+  new dependency is `ajv` only, in `frontend/`'s `node_modules` like the other Node tools.
+- Vendored schemas live in `schemas/`, each with its source URL and version in a header file
+  and the checksum of the download; a refresh is a deliberate commit. Dependabot does not see
+  them.
+- Shared runner `.github/schemas/validate.mjs`: takes a schema, a document and, for OpenAPI, the
+  path, method and status; prints `file: /json/pointer: rule` per violation, exit code 1. Its own
+  test (`validate.test.mjs`, a step of `build`) has a valid and an invalid document per case.
+- All checks are steps of `./gradlew build` and `.githooks/pre-commit` for the staged files they
+  cover. No new required check.
+
+1. **Infra fakes against IONOS.** The requests and canned answers of the `curl` stub in
+   `infra/test/stubs` for the DNS API are checked against the vendored IONOS description: the call
+   `infra/dns.sh` sends and the zone and record answers the stub returns must fit method, path,
+   parameters and the schema of body and response. The stub logs its calls; `infra/test/run.sh`
+   hands the log and the canned files to the validator. This closes the risk of step 10 that the
+   IONOS details come from secondary sources. The fakes of `flyctl` and `gh` print CLI output, which
+   has no published schema, so they are not covered (see Risks).
+2. **The GitHub fake against GitHub.** The answers that the `GitHub` port's fake and
+   `GitHubApiTest` return (issue, pull request, comment, check run, labels) are checked against the
+   vendored OpenAPI description of the GitHub REST API, only the operations that `GitHubClient`
+   calls. The reverse is checked too: the requests `GitHubClient` sends in the test fit the
+   request schema. A field that the fake invents, or leaves out although the schema requires it,
+   fails the test.
+3. **Our own JSON.** One JSON Schema each, in `schemas/`: the demo block (`do`, `expect`,
+   optional `selector`; the format of CLAUDE.md), and the data that `.github/acceptance/` passes
+   around (the approved delta of `criteria.mjs`, the report of `report.mjs`). The producer's output
+   and the consumer's input are checked against the same file: `PreviewService` keeps its parsing
+   (a broken block means no tour), but a test feeds it the schema's valid and invalid examples; the
+   review agent's instruction "block is valid JSON" becomes "`validate.mjs` passes on the block" and
+   it runs the script. The agent runs the script on its description before it pushes.
+4. **Config files against SchemaStore.** `dependabot.yml`, the workflows (`.github/workflows/`), `tsconfig.json`,
+   `knip.json`, `cspell.json` and `package.json` against the schemas of
+   [SchemaStore](https://www.schemastore.org/), vendored. `fly.toml` has none and is left out.
+   Failing files are named with the pointer and rule.
+
+**Process:** built in a local session and committed directly to `main`, in four commits in the order
+above, each one useful alone. [process.md](process.md) and `CLAUDE.md` (build, hook, `schemas/`)
+are updated.
+
+**Decision, vendoring:** the schema is a file of the repository, not downloaded at build time.
+Not chosen: fetching on each run (the build would fail on someone else's outage, and a changed
+schema would change the result without a commit), and a live call of the real API in tests (needs
+secrets and the network). The price is a stale copy.
+
+**Not in this step:** a hand-written OpenAPI of the notes API and a contract test for it (its
+only consumer is the frontend in the same deploy; the spec that step 14 generates is not validated
+here, apart from a Spectral lint if it comes free), schemas for the output of `flyctl` and `gh`,
+validating `fly.toml`, generating code from a spec, Spectral rule sets of our own.
+
+**Risks:** a vendored description can be older than the live API, and OpenAPI 3.0 schemas are not
+plain JSON Schema (`nullable`), so the runner may need a conversion; the version of the IONOS
+description is known only after the first run. The published IONOS and GitHub descriptions are
+sometimes wrong or stricter than the real service, and each such case costs an exception that the
+agent can also add. The CLI fakes stay unchecked, so part of the infra drift risk remains. A schema
+of our own that an agent can edit with the code it checks is weaker than one of a third party; the
+review agent reads every diff of `schemas/`.
+
+**Done when**
+
+- [ ] A request or answer of the IONOS stub that the vendored description does not allow fails
+  `./gradlew build` with pointer and rule
+- [ ] A field that the GitHub fake invents, or leaves out although required, fails the build
+- [ ] A `demo` block without `do` fails `validate.mjs`, and the review agent runs it
+- [ ] A violating acceptance delta or report fails the build
+- [ ] A wrong key in a workflow file or `dependabot.yml` fails `./gradlew build` and the
+  pre-commit hook
+- [ ] `process.md` and `CLAUDE.md` describe where each check runs and what `schemas/` holds
+
 ## Candidates for later steps
 
 Not planned, only to keep ideas. The order is decided when a step is done.
