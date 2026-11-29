@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import type { components } from './api';
 import { Ideas } from './Ideas';
 import { PreviewBar } from './PreviewBar';
 
-type Note = { id: number; text: string; createdAt: string };
+type Note = components['schemas']['Note'];
 
 export function App() {
   const [notes, setNotes] = useState<Note[]>([]);

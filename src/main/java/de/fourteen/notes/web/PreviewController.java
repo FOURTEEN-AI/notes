@@ -28,7 +28,7 @@ class PreviewController {
             int number,
             String title,
             String state,
-            String deployedSha,
+            @Nullable String deployedSha,
             CheckState build,
             CheckState review,
             CheckState acceptance,
@@ -38,7 +38,8 @@ class PreviewController {
             @Nullable String proposal) {}
 
     /** Named like in the ```demo block, which the frontend shows as it is. */
-    record DemoStepResponse(@JsonProperty("do") String action, String expect, String selector) {
+    record DemoStepResponse(
+            @JsonProperty("do") String action, @Nullable String expect, @Nullable String selector) {
 
         static DemoStepResponse of(DemoStep step) {
             return new DemoStepResponse(step.action(), step.expect(), step.selector());

@@ -40,6 +40,9 @@ dependencies {
 	testImplementation 'org.testcontainers:testcontainers-postgresql'
 	testImplementation 'com.tngtech.jgiven:jgiven-junit5:3.0.0'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	// OpenApiSpecTest writes the API description that frontend/src/api.d.ts is generated from. Test
+	// classpath only: production serves no API description.
+	testImplementation 'org.springdoc:springdoc-openapi-starter-webmvc-api:3.2.1'
 	// TypeSensorTest runs Error Prone and NullAway on snippets that must not compile.
 	testImplementation 'com.google.errorprone:error_prone_core:2.53.0'
 	testImplementation 'com.uber.nullaway:nullaway:0.14.4'
@@ -65,6 +68,8 @@ tasks.named('compileTestJava') {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	// OpenApiSpecTest writes the description of the API here (see apiTypesCheck).
+	outputs.dir(layout.buildDirectory.dir('openapi'))
 	// Error Prone runs inside the test JVM (TypeSensorTest) and needs the javac internals.
 	['api', 'code', 'comp', 'file', 'main', 'model', 'parser', 'processing', 'tree', 'util'].each {
 		jvmArgs "--add-exports=jdk.compiler/com.sun.tools.javac.${it}=ALL-UNNAMED"
@@ -201,6 +206,14 @@ tasks.register('spellCheckDe', Exec) {
 	commandLine 'pnpm', 'run', 'spell'
 }
 
+// The TypeScript types of the API (frontend/src/api.d.ts) are generated from the description that
+// OpenApiSpecTest writes; the committed file must be the generated one (.github/api-types.sh).
+tasks.register('apiTypesCheck', Exec) {
+	dependsOn 'frontendInstall', 'test'
+	workingDir = rootDir
+	commandLine '.github/api-types.sh', 'check'
+}
+
 tasks.named('check') {
-	dependsOn 'prettierCheck', 'frontendLint', 'typosCheck', 'spellCheckDe', 'markdownLint', 'diagramCheck'
+	dependsOn 'apiTypesCheck', 'prettierCheck', 'frontendLint', 'typosCheck', 'spellCheckDe', 'markdownLint', 'diagramCheck'
 }

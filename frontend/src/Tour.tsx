@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+import type { components } from './api';
 
-export type DemoStep = { do: string; expect?: string; selector?: string };
+export type DemoStep = components['schemas']['DemoStepResponse'];
 
 type Rect = { top: number; left: number; width: number; height: number };
 
@@ -26,7 +27,7 @@ function saveStep(sha: string, step: number) {
   }
 }
 
-function find(selector: string | undefined): Element | null {
+function find(selector: string | null | undefined): Element | null {
   if (!selector) return null;
   try {
     return document.querySelector(selector);

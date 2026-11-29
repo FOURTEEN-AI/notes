@@ -1,22 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import type { components } from './api';
 
-type Status =
-  | 'REFINING'
-  | 'WAITING_FOR_ANSWER'
-  | 'AGENT_WORKING'
-  | 'REVIEW_RUNNING'
-  | 'READY_FOR_DEMO'
-  | 'WAITING_FOR_HUMAN';
-type Message = { author: 'me' | 'agent'; text: string };
-type Scenario = { title: string; steps: string[] };
-type Idea = {
-  number: number;
-  title: string;
-  description: string;
-  status: Status;
-  previewUrl: string | null;
-  previewReady: boolean;
-};
+// The types of the API come from the backend (frontend/src/api.d.ts, .github/api-types.sh).
+type Schemas = components['schemas'];
+type Idea = Schemas['Idea'];
+type Status = Idea['status'];
+type Message = Schemas['ChatMessage'];
+type Scenario = Schemas['Scenario'];
 
 const statusLabels: Record<Status, string> = {
   REFINING: 'Refine-Agent arbeitet',

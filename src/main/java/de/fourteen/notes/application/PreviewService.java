@@ -36,7 +36,7 @@ public class PreviewService {
             int number,
             String title,
             String state,
-            String deployedSha,
+            @Nullable String deployedSha,
             CheckState build,
             CheckState review,
             CheckState acceptance,
@@ -46,7 +46,10 @@ public class PreviewService {
             @Nullable String proposal) {}
 
     /** A step as the coding agent writes it in the ```demo block (format in CLAUDE.md). */
-    private record WrittenStep(@JsonProperty("do") String action, String expect, String selector) {}
+    private record WrittenStep(
+            @JsonProperty("do") @Nullable String action,
+            @Nullable String expect,
+            @Nullable String selector) {}
 
     // The coding agent starts on comments with this marker (agent.yml).
     private static final String FEEDBACK_MARKER = "## Human feedback";
@@ -57,13 +60,13 @@ public class PreviewService {
     private final GitHub github;
     private final JsonMapper json;
     private final Integer pullRequest;
-    private final String deployedSha;
+    private final @Nullable String deployedSha;
 
     PreviewService(
             GitHub github,
             JsonMapper json,
             @Value("${pull-request:#{null}}") Integer pullRequest,
-            @Value("${pull-request-sha:#{null}}") String deployedSha) {
+            @Value("${pull-request-sha:#{null}}") @Nullable String deployedSha) {
         this.github = github;
         this.json = json;
         this.pullRequest = pullRequest;

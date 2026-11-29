@@ -1,21 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Tour, type DemoStep } from './Tour';
+import type { components } from './api';
+import { Tour } from './Tour';
 
-type CheckState = 'PENDING' | 'SUCCESS' | 'FAILURE';
-type Preview = {
-  number: number;
-  title: string;
-  state: string;
-  deployedSha: string | null;
-  build: CheckState;
-  review: CheckState;
-  acceptance: CheckState;
-  mergeable: boolean;
-  demo: DemoStep[];
-  // The coding agent's amended delta (gherkin) that waits for the human's release, in the chat of this issue.
-  issue: number | null;
-  proposal: string | null;
-};
+// The types of the API come from the backend (frontend/src/api.d.ts, .github/api-types.sh).
+type Preview = components['schemas']['PreviewResponse'];
+type CheckState = Preview['build'];
 
 // The production app (fly.toml), where an idea's chat lives.
 const PRODUCTION_URL = 'https://notes-fourteen-it.fly.dev';
