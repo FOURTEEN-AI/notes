@@ -95,3 +95,37 @@ test('the report reader finds the pending status and the reason of the @Manuell 
   const [a, b] = readReport(dir);
   assert.deepEqual([a.pending, a.reason, b.pending, b.reason], [true, 'Nur das Frontend', false, null]);
 });
+
+test('a scenario outline has one case per example row, and the test must have the same ones', () => {
+  const criteria = gherkin(
+    'Szenariogrundriss: Zu lang\n  Wenn ich eine Notiz mit <Zeichen> Zeichen speichere\n  Dann wird abgelehnt\n\n  Beispiele:\n    | Zeichen |\n    | 281 |\n    | 500 |',
+  );
+  const [approved] = parseGherkin(criteria);
+  assert.equal(approved.cases.length, 2);
+  assert.deepEqual(approved.cases[1][0], step('when', 'ich eine Notiz mit $ Zeichen speichere', ['500']));
+  const row = (n) => [step('when', 'ich eine Notiz mit $ Zeichen speichere', [n]), step('then', 'wird abgelehnt')];
+  const test = { title: 'Zu lang', steps: row('281'), cases: [row('281'), row('500')] };
+  assert.deepEqual(check({ criteria, base, head: [...base, test] }), []);
+  const missing = { ...test, cases: [row('281')] };
+  assert.match(check({ criteria, base, head: [...base, missing] })[0], /example 2, 2 approved, 1 in the test/);
+  const wrong = { ...test, cases: [row('281'), row('501')] };
+  assert.match(check({ criteria, base, head: [...base, wrong] })[0], /example 2/);
+});
+
+test('the report reader reads a case per parameter row', async () => {
+  const { mkdtempSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { readReport } = await import('./report.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'report-'));
+  const word = (value, argumentInfo) => ({ value, ...(argumentInfo ? { argumentInfo: { formattedValue: value } } : {}) });
+  const row = (n) => ({ status: 'SUCCESS', steps: [{ depth: 0, words: [word('When'), word('ich speichere'), word(n, true)] }] });
+  writeFileSync(
+    join(dir, 'a.json'),
+    JSON.stringify({ scenarios: [{ description: 'A', scenarioCases: [row('281'), row('500')] }] }),
+  );
+  const [a] = readReport(dir);
+  assert.equal(a.cases.length, 2);
+  assert.deepEqual(a.cases[1], [step('when', 'ich speichere $', ['500'])]);
+  assert.deepEqual(a.steps, a.cases[0]);
+});

@@ -10,6 +10,14 @@ function sameSteps(expected, actual) {
   return expected.length === actual.length && expected.every((s, i) => show(s) === show(actual[i]));
 }
 
+// A scenario or test without `cases` has just one, its steps.
+const casesOf = (scenario) => scenario.cases ?? [scenario.steps];
+
+// Same cases (one per example row of an outline) with the same steps.
+function sameCases(expected, actual) {
+  return expected.length === actual.length && expected.every((steps, i) => sameSteps(steps, actual[i]));
+}
+
 // Returns a list of findings (strings); empty means the tests match.
 export function check({ criteria, base, head }) {
   const findings = [];
@@ -51,10 +59,16 @@ export function check({ criteria, base, head }) {
       findings.push(`The reason of "${scenario.title}" is "${manual}", the test says "${test.reason ?? ''}"`);
     } else if (manual === null && test.pending) {
       findings.push(`The test "${scenario.title}" is pending, but the scenario is not @manuell`);
-    } else if (!sameSteps(scenario.steps, test.steps)) {
+    } else if (!sameCases(casesOf(scenario), casesOf(test))) {
+      const [approvedCases, testCases] = [casesOf(scenario), casesOf(test)];
+      const i = approvedCases.findIndex((steps, n) => !sameSteps(steps, testCases[n] ?? []));
+      const note =
+        approvedCases.length > 1 || testCases.length > 1
+          ? ` (example ${i + 1}, ${approvedCases.length} approved, ${testCases.length} in the test)`
+          : '';
       findings.push(
-        `The steps of "${scenario.title}" differ from the approved ones.\n` +
-          `  approved: ${scenario.steps.map(show).join(' / ')}\n  test:     ${test.steps.map(show).join(' / ')}`,
+        `The steps of "${scenario.title}" differ from the approved ones${note}.\n` +
+          `  approved: ${(approvedCases[i] ?? []).map(show).join(' / ')}\n  test:     ${(testCases[i] ?? []).map(show).join(' / ')}`,
       );
     }
   }
@@ -68,7 +82,7 @@ export function check({ criteria, base, head }) {
       if (after.has(title)) findings.push(`The test "${title}" must be gone`);
     } else if (!after.has(title)) {
       findings.push(`The test "${title}" was removed outside the approved delta`);
-    } else if (!sameSteps(scenario.steps, after.get(title).steps)) {
+    } else if (!sameCases(casesOf(scenario), casesOf(after.get(title)))) {
       findings.push(`The steps of "${title}" changed outside the approved delta`);
     } else if (Boolean(scenario.pending) !== Boolean(after.get(title).pending) || scenario.reason !== after.get(title).reason) {
       findings.push(`The test "${title}" became ${after.get(title).pending ? 'pending' : 'not pending'} outside the approved delta`);
