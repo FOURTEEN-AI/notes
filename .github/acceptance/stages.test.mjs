@@ -101,3 +101,11 @@ test('a pending scenario is skipped, its steps do not run', () => {
   const pending = scenarios.map((scenario) => ({ ...scenario, pending: true }));
   assert.deepEqual(buildQuestions({ scenarios: pending, base, head }), []);
 });
+
+test('the question to Haiku says that production code may still be a stub', async () => {
+  const { buildPrompt } = await import('./models.mjs');
+  const prompt = buildPrompt({ step: 'then x' });
+  assert.match(prompt, /may still be a stub/);
+  assert.match(prompt, /never ask for a change of production code/);
+  assert.ok(prompt.endsWith(JSON.stringify({ step: 'then x' }, null, 2)));
+});
