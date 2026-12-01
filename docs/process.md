@@ -100,6 +100,24 @@ The workflow `image-scan-nightly.yml` scans the pinned base image every night an
 
 `build` also lints (`check`): ESLint (`frontend/eslint.config.js`: recommended rules of ESLint and typescript-eslint, plus the two classic React hooks rules) and knip (`frontend/knip.json`: unused files, exports and dependencies) for the frontend, and Error Prone for the Java code. Error Prone findings in `src/main` fail the build (`-Werror`); in `src/test` they only warn, because the acceptance tests, stages and fakes must not change in phase 2. typescript-eslint and knip need the TypeScript 6 API, so `typescript` in `frontend/package.json` is an alias of `@typescript/typescript6` and `typescript7` brings the compiler `tsc` (TypeScript 7) used by the build. `pnpm run lint` runs ESLint and knip alone.
 
+`build` also checks types beyond the compiler (step 14), in these places:
+
+| Check | Where | What it catches |
+|-------|-------|-----------------|
+| NullAway (`compileJava`, error) | Every package of `src/main` is `@NullMarked` (`package-info.java`); a value that may be null is `@Nullable` (`org.jspecify`) | A null where none is declared, a dereference of a `@Nullable`. Main code only: tests are frozen in phase 2 |
+| `MissingCasesInEnumSwitch` (`compileJava`, error) | Same compile | A `switch` over an enum without a case for every value. A `default` silences it, so the review agent reads every `default` that is added. A `switch` over a sealed type is exhaustive for the compiler itself |
+| `TypeSensorTest` | `./gradlew test` | The two checks above are themselves under test: snippets that must not compile are compiled with the same Error Prone checks, so a loosened flag in `build.gradle` fails a test |
+| `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` (on top of `strict`) | `frontend/tsconfig.json`, `tsc --noEmit` in `pnpm run build` | An array element or an optional property used without the case that it can be missing |
+| `apiTypesCheck` | `./gradlew build` after `test`, `.github/api-types.sh check` | The frontend types in `frontend/src/api.d.ts` are generated from the API: `OpenApiSpecTest` writes `build/openapi/openapi.json` (springdoc on the test classpath only; every record component is required, `@Nullable` adds `null`), `openapi-typescript` generates the file. The check fails on a difference. After a change of the API, regenerate with `./gradlew test -x frontendBuild --tests '*OpenApiSpecTest'` and `.github/api-types.sh write`, and commit the file (`-x frontendBuild`, because the frontend build fails on the old file) |
+| `DomainTypesTest` | `./gradlew test`, on the compiled classes of `domain` | A class with a collection and another field (first-class collections). A `String`, number or boxed number as a field or in a public signature (wrap all primitives); a wrapper, a class whose only field is such a value, and an exception are exempt, booleans are not looked at. No list of allowed cases. The test proves its rules on sample classes |
+
+The domain stays plain Java except for the annotations of `org.jspecify.annotations`
+(`OnionArchitectureTest`). A suppression (`@SuppressWarnings` for NullAway or Error Prone,
+`@ts-expect-error`, `@ts-ignore`, `as any`) is allowed with a comment that gives the reason; the
+review agent judges it. `.githooks/pre-commit` runs `compileJava` for staged main Java or
+`build.gradle`, and `tsc --noEmit` for staged frontend TypeScript or `tsconfig.json`; the drift
+check needs the tests, so only `build` runs it.
+
 `build` also renders the Mermaid diagrams (`check`): `diagramCheck` runs `.github/diagrams.sh`, which renders every ` ```mermaid ` block of the tracked Markdown files with mermaid-cli (`frontend/package.json`; its Chrome download is switched off in `frontend/pnpm-workspace.yaml`, it uses the Chrome of the machine, `PUPPETEER_EXECUTABLE_PATH`, or Playwright's) and fails with file, line and the parser's message. Without a browser it is skipped with a warning locally; with `CI=true` it fails. `.githooks/pre-commit` runs it over the staged `.md` files.
 
 `build` also checks spelling (`check`): `typosCheck` (typos, English, `_typos.toml`, over the whole repository except the acceptance tests) and `spellCheckDe` (cspell with a German dictionary, `frontend/cspell.json`, over the acceptance tests and `frontend/src`). Both only report. `typos` comes from `.devcontainer/install-typos.sh` (pinned version and checksums), installed by the devcontainer, by `build` in `ci.yml` and by the coding agent in `agent.yml`; without it `typosCheck` is skipped with a warning. A correct word that is unknown goes into `words` of `cspell.json` (German) or `extend-words` of `_typos.toml` (German word in an English file). `.githooks/pre-commit` runs the same tools over the staged files.

@@ -703,59 +703,80 @@ agent can fix it by itself.
   the type system are not ours.
 - Backend sensor, inside `compileJava` and so inside `./gradlew build`: NullAway on
   `de.fourteen.notes` (packages are `@NullMarked`), and Error Prone checks as errors for a
-  non-exhaustive `switch` over an enum or a sealed type. Main code only: acceptance tests, stages
-  and fakes are frozen in phase 2, so a finding there could not be fixed.
+  non-exhaustive `switch` over an enum (a sealed type is exhaustive for the compiler itself). Main
+  code only: acceptance tests, stages and fakes are frozen in phase 2, so a finding there could
+  not be fixed. The domain stays plain Java except for the nullness annotations of
+  `org.jspecify.annotations`; `OnionArchitectureTest` allows exactly that import.
 - Frontend sensor: `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` on top of `strict`.
   API types are generated, not written by hand: a test makes MockMvc write `openapi.json` into the
   build directory (springdoc, no endpoint in production), `openapi-typescript` turns it into
-  `frontend/src/api.d.ts`, which is committed. `build` regenerates it and fails on a difference.
-  Where Java has an enum or sealed type, the response type is a discriminated union.
+  `frontend/src/api.d.ts`, which is committed. `build` regenerates it and fails on a difference
+  (`apiTypesCheck`, `.github/api-types.sh`). Every component of a record is required, and one
+  marked `@Nullable` may be `null` (a customizer of the test, so what NullAway knows reaches the
+  frontend). Where Java has an enum, the response type is a union of its values. A sealed type
+  stays in the domain; the web layer maps it to the plain shape the frontend reads. The frontend
+  types come from the response records of the web layer, not from the domain.
 - Two rules of object calisthenics guide the refactoring and are checked mechanically (below):
   wrap all primitives and strings that carry domain meaning (`NoteText`, `NoteId`, issue and pull
   request numbers, a state enum instead of the string `"open"`), and first-class collections (a
   class with a collection has no other field). The other seven rules are not adopted; two of them
   (two fields, no getters) fight Java records and Jackson.
 - Three vertical slices, each its own pull request with its own demo:
-  1. the idea and pull request model: `PullRequest.state` becomes an enum, the nullable `Checks`
-     and `previewUrl` become `Optional` or a sealed phase of an idea, `IdeaStatus` is switched
-     over exhaustively, `Scenario` gets a first-class collection of steps;
-  2. notes: `NoteText` (not blank, trimmed, length limit) and `NoteId` replace `String` and
-     `long`; the validation moves from `NoteService` into the type;
+  1. the idea and pull request model: `PullRequest.state` becomes an enum, the nullable
+     `previewUrl` and the flag `previewReady` become a sealed `IdeaPreview` (none, deploying,
+     ready), `IdeaStatus.of` takes checks that always exist and a released idea without a pull
+     request has its own method, `Scenario` gets a first-class collection of steps. No code
+     switched over `IdeaStatus`, so the exhaustive switch shows only in the web layer, over the
+     sealed type;
+  2. notes: `NoteText` (not blank; the text is kept as written, and there is no length limit,
+     because the API behaves as before) and `NoteId` replace `String` and `long`; the validation
+     moves from `NoteService` into the type;
   3. the rest of `domain`: every remaining `String`, `int`, `long` or `double` gets a wrapper,
      split by area into four pull requests, in this order (the collections rule is switched on
      in slice 1):
      1. 3a, identity and GitHub references (`Issue`, `PullRequest`, the `GitHub` port):
-        `IssueNumber`, `PullRequestNumber`, `Branch`, `CommitSha`, `Url`, also in the sets of
-        `activeAgentRuns` and `activeRefineRuns` and the parameter of `comments`. It removes the
+        `IssueNumber`, `PullRequestNumber`, `Branch`, `CommitSha`, `Url`. GitHub counts issues
+        and pull requests together, and a comment or the title of a workflow run names one by
+        that number without saying which, so a `ThreadNumber` is the number of either, and the
+        workflow runs come back as `ActiveRuns` instead of a set of numbers. It removes the
         mix-up of an issue number with a pull request number, and 3b and 3c build on its types;
-     2. 3b, idea and chat texts (`Idea`, `Comment`, `ChatMessage`): `IdeaTitle`,
-        `IdeaDescription`, `CommentText`, the preview address as a `Url`;
+     2. 3b, idea and chat texts (`Idea`, `Comment`, `ChatMessage`): `IdeaTitle` and
+        `ChatText` (never blank), `IdeaDescription`, `PullRequestTitle`, `PullRequestBody`,
+        `CommentBody`, and `ChatAuthor` as an enum instead of the strings "me" and "agent"
+        (`ME` and `AGENT` in the API);
      3. 3c, acceptance and demo (`Scenario`, `ScenarioReport`, `AcceptanceCriteria`,
-        `DemoStep`): `ScenarioTitle`, `Step`, `Gherkin`, and the texts of a demo step. The
-        wrappers are parsed from text of a pull request description, so each one decides how it
-        is read from JSON (`@JsonCreator`);
+        `DemoStep`): `ScenarioTitle`, `Step`, `Gherkin`, and `DemoText` and `CssSelector` for a
+        demo step. The demo block is read into a record of the application layer first, so the
+        domain types need no JSON annotation;
      4. 3d, the primitives rule: wraps what is left and switches the rule on.
      3b and 3c do not depend on each other but run one after the other, one `agent` issue at a
-     time.
+     time. The local session built 3b and 3c in one commit, because `AcceptanceCriteria` is in
+     both.
 - Enforcement of the two rules, a reflection test over the compiled classes of `domain` (no new
-  tool; the existing `OnionArchitectureTest` reads imports and could not see types). Both rules
-  have no exception and no list of allowed cases:
+  tool; the existing `OnionArchitectureTest` reads imports and could not see types). Neither rule
+  has a list of allowed cases:
   - Collections: a class (a record: its components) with a field of type `Collection`, `Map` or
     array has no other field.
-  - Primitives: no record component, field or public method signature of `domain` uses `String`,
-    `int`, `long`, `double` or their boxed types. A wrapper itself holds one such value, so the
-    rule skips a record with exactly one component of that kind and no other field.
+  - Primitives: no field and no public constructor or method (parameter or return type) of a
+    class of `domain`, nested classes included, uses `String`, a number type or their boxed types.
+    Two kinds of class are exempt by what they are, not by a list: a wrapper, a class whose only
+    field is such a value (the boundary where a raw value enters and leaves the domain), and an
+    exception, whose message is for people. Booleans are not wrapped, they are answers. What
+    `Object` and an enum add (`toString`, `values`, ...) is not looked at. The test also proves
+    its rules on sample classes, and that it finds the real classes.
 - The reflection test is part of `./gradlew build`, so the coding agent runs it before every push
   and CI `build` is the hard gate; there is no extra required check. It is not an acceptance
   test, so phase 2 may change it, which is why the review agent also reads it: its instructions
   fail a pull request that loosens one of the two rules or weakens a compiler flag, and the coding
   agent's prompt names the two rules and says to wrap the value or fix the type instead of
   adding a suppression.
-- A negative compile test: a test source set of snippets that must not compile (a null
-  dereference in a `@NullMarked` class, a `switch` without a `case` for a new enum value). The
-  sensor itself is under test, like `links.test.sh` for the link check.
-- `.githooks/pre-commit` runs `compileJava` when staged files are Java, and `tsc --noEmit` and the
-  drift check of `api.d.ts` when they are TypeScript or backend files that change the API.
+- A negative compile test (`TypeSensorTest`): snippets that must not compile (a null return, a
+  dereference of a `@Nullable`, a `switch` without a `case` for a new enum value) are compiled
+  in the test with Error Prone and the same checks, and a clean snippet must compile. The sensor
+  itself is under test, like `links.test.sh` for the link check.
+- `.githooks/pre-commit` runs `compileJava` when staged files are main Java or `build.gradle`,
+  and `tsc --noEmit` when they are frontend TypeScript or its `tsconfig`. The drift check of
+  `api.d.ts` needs the tests (Docker), so only `build` and CI run it.
 - A suppression (`@SuppressWarnings` for NullAway or Error Prone, `@ts-expect-error`,
   `@ts-ignore`, `as any`) is allowed with a comment that gives the reason. The review agent
   judges it and its instructions say so.
@@ -769,7 +790,8 @@ PMD rule: it needs no new dependency and no snooze file of habit-hooks (step 9 r
 chosen: a list of allowed exceptions or of today's violations (a backlog that an agent can extend,
 which is the thing step 9 refused), a ban that leaves out free text such as a title or a body (the
 rule would need a judgement that a test cannot make), and the review agent alone (a check that
-only an agent reads drifts).
+only an agent reads drifts). The two exemptions (wrapper, exception) follow from the structure of
+a class, so an agent cannot widen them by adding a name.
 
 **Not in this step:** Idris, F* or Agda, the Checker Framework, NullAway on test code, a
 mechanical ban on suppressions, a separate required check (it is part of `build`), the other seven
@@ -785,27 +807,32 @@ exception every title and body gets a wrapper too, which is noisy and may produc
 hold a value. The primitives rule can be green only when the whole domain is wrapped, so it is
 switched on only in 3d; until then 3a to 3c run without it and only the review agent guards
 against a new unwrapped primitive. Each part touches every ring for its own types. The
-generated spec
-depends on the springdoc version; an update can change `api.d.ts` and then fails the drift check
-on purpose.
+generated spec depends on the springdoc version; an update can change `api.d.ts` and then fails
+the drift check on purpose. A change of the API makes the frontend build fail on the old
+`api.d.ts`, and the tests that write the new description need the frontend build, so the file is
+regenerated with `./gradlew test -x frontendBuild --tests '*OpenApiSpecTest'` and
+`.github/api-types.sh write`; the failure message says so. A `default` branch in a `switch` over
+an enum silences the missing-case check, so adding one is something the review agent has to
+read. Jackson and `@Value` can put a null where the Java type says none, which NullAway cannot
+see; the generated types showed three such fields (`expect`, `selector`, `deployedSha`).
 
 **Done when**
 
 - [ ] A null dereference in main code and a `switch` without a `case` for a new enum value each
   fail `./gradlew build`, shown by the negative compile test and by a throwaway pull request
-- [ ] A changed API type that the frontend uses fails the frontend compile until `api.d.ts` is
+- [x] A changed API type that the frontend uses fails the frontend compile until `api.d.ts` is
   regenerated
-- [ ] A class with a collection and another field fails the reflection test (slice 1 on)
-- [ ] A `String` or `int` in a record component, field or public signature of the domain, outside
-  a wrapper, fails the reflection test (slice 3 on)
-- [ ] Slice 1: the idea and pull request model has no `String` state, no nullable `Checks`, and
-  `Scenario` holds a first-class collection
-- [ ] Slice 2: a blank note text cannot be built, and the API still behaves as before
-- [ ] Slice 3a: an issue number and a pull request number are different types
-- [ ] Slice 3b: idea title, description and comment text are wrapped
-- [ ] Slice 3c: scenarios, steps and demo steps are wrapped, and the tour still loads
-- [ ] Slice 3d: the domain has no unwrapped `String`, `int`, `long` or `double`
-- [ ] `process.md` and `CLAUDE.md` describe where each check runs and the two rules
+- [x] A class with a collection and another field fails the reflection test (slice 1 on)
+- [x] A `String` or `int` in a field or public signature of the domain, outside a wrapper, fails
+  the reflection test (slice 3 on)
+- [x] Slice 1: the idea and pull request model has no `String` state, no nullable `Checks` and no
+  nullable preview address, and `Scenario` holds a first-class collection
+- [x] Slice 2: a blank note text cannot be built, and the API still behaves as before
+- [x] Slice 3a: an issue number and a pull request number are different types
+- [x] Slice 3b: idea title, description and comment text are wrapped
+- [x] Slice 3c: scenarios, steps and demo steps are wrapped, and the tour still loads
+- [x] Slice 3d: the domain has no unwrapped `String`, `int`, `long` or `double`
+- [x] `process.md` and `CLAUDE.md` describe where each check runs and the two rules
 
 ## Step 15: documents are checked against a schema that someone else owns or that is declared
 

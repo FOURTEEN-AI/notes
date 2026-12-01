@@ -19,12 +19,31 @@ is in [docs/process.md](docs/process.md): update it at the end of every step.
 - Deploy: every push to `main` is built, tested and deployed by `.github/workflows/ci.yml`.
 - Backend in onion rings under `de.fourteen.notes`; dependencies point inwards only, and
   `OnionArchitectureTest` checks it:
-  - `domain`: models, rules and ports (`NoteRepository`, `GitHub`), plain Java only. Failures are
-    a `DomainException` with a kind.
+  - `domain`: models, rules and ports (`NoteRepository`, `GitHub`), plain Java only (plus the
+    nullness annotations of `org.jspecify.annotations`). Failures are a `DomainException` with a
+    kind.
   - `application`: one service per use case area, validates input and works only on the ports.
   - `infrastructure`: implements the ports (JDBC, GitHub REST) and the configuration around them.
   - `web`: thin controllers, request/response records, security, and the mapping of a
     `DomainException` kind to an HTTP status.
+- Types: the compiler and the build carry invariants, so make an illegal state impossible to write
+  instead of checking for it. `./gradlew build` fails on:
+  - a null where none is declared (NullAway; every package of `src/main` is `@NullMarked`, a value
+    that may be null is `@Nullable`) and a `switch` over an enum without a case for every value
+    (do not add a `default` to silence it); in the frontend `tsc` with `noUncheckedIndexedAccess`
+    and `exactOptionalPropertyTypes`;
+  - `frontend/src/api.d.ts` that differs from the API. The frontend types are generated: after a
+    change of the API run `./gradlew test -x frontendBuild --tests '*OpenApiSpecTest'` and
+    `.github/api-types.sh write`, and commit the file;
+  - the domain: no `String`, number or boxed number as a field or in a public signature (wrap all
+    primitives: `NoteText`, `IssueNumber`, ...; a record with only that one value is the wrapper,
+    an exception is exempt), and a class with a collection has no other field (first-class
+    collections: `Steps`, `ActiveRuns`). `DomainTypesTest` checks both, with no list of allowed
+    cases.
+  Fix the type, do not silence the check. A suppression (`@SuppressWarnings` for NullAway or Error
+  Prone, `@ts-expect-error`, `@ts-ignore`, `as any`) needs a comment that gives the real reason;
+  the review agent reads it. Do not loosen a flag in `build.gradle` or `tsconfig.json`, or a rule
+  in `DomainTypesTest` or `TypeSensorTest`.
 - Add only what the current step needs. No tool, layer or abstraction "for later".
 - English for code, docs and commit messages. Exception: the JGiven acceptance tests in
   `src/test/java/.../acceptance` (test names, stage methods) are German like the scenarios they

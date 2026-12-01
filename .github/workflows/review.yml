@@ -222,6 +222,12 @@ jobs:
             - The description of a pull request from an `agent/*` branch has no demo tour (see
               "Demo tour" in CLAUDE.md), the block is not a valid JSON list of steps, a step
               does not match the change, or a selector matches no element in the code.
+            - A type check is weakened or silenced: a new `@SuppressWarnings` of NullAway or
+              Error Prone, `@ts-expect-error`, `@ts-ignore` or `as any` without a comment that
+              gives a real reason; a `default` added to a `switch` over an enum; a looser flag
+              in `build.gradle` or `frontend/tsconfig.json`; a looser rule in `DomainTypesTest`
+              or `TypeSensorTest`; or a raw `String` or number in the domain where a wrapper
+              belongs (see "Types" in CLAUDE.md).
             Style preferences are not findings.
 
             The smell check (habit-hooks) has passed: nothing it enforces is left. What it only
