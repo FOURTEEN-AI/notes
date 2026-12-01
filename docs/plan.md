@@ -887,6 +887,60 @@ review agent reads every diff of `schemas/`.
   pre-commit hook
 - [ ] `process.md` and `CLAUDE.md` describe where each check runs and what `schemas/` holds
 
+## Step 16: insecure workflow configuration is caught before it is merged
+
+**Result:** a GitHub Actions workflow with a known insecure setting (too broad token permissions,
+a script injection, a risky trigger) fails the build, the pre-commit hook and CI, with file, rule
+and the fix. The sensor is extrinsic: the rules are the security best practices of Checkov, not
+ours.
+
+**Scope**
+
+- No Terraform. The infrastructure is `flyctl` scripts and `fly.toml` (step 10), which Checkov and
+  tfsec cannot read, and adopting Terraform only to have something to scan would reopen step 10's
+  "no state file" decision. tfsec is out as well (Terraform only, folded into Trivy). What has a
+  security surface and a scanner is the workflows in `.github/workflows`.
+- [Checkov](https://github.com/bridgecrewio/checkov), framework `github_actions` only. The
+  `Dockerfile` stays with Trivy (step 8), secrets with gitleaks.
+- `.devcontainer/install-checkov.sh`: uv and `checkov-requirements.txt` with pip hashes, like
+  habit-hooks. The same script in CI, in the devcontainer and for the coding agent.
+- `.github/iac.sh` runs it over the workflows, configuration in `.checkov.yaml`. Gradle task
+  `checkovCheck`, a step of `check`, so of `./gradlew build`. Without Checkov it is skipped with a
+  warning; CI installs it and is the hard gate. `.githooks/pre-commit` checks staged workflow files.
+  No new required check, no secret.
+- No baseline file. The first run is fixed to the end: a finding is either fixed or accepted with
+  `skip-check` in `.checkov.yaml` and a comment that gives the reason. The check starts green with
+  nothing hidden.
+- The review agent's instructions fail a pull request that adds a skip or loosens
+  `.checkov.yaml` without a reason, and the coding agent's prompt says to fix the cause, not to
+  skip.
+- Test: `.github/iac.test.sh` (a step of `build`) builds a fixture with a workflow that has a known
+  bad setting and one that is clean. The script must fail on the first with rule id and file, pass
+  on the second and honour a skip, so a gate that scans nothing is noticed. No network.
+
+**Process:** built in a local session and committed directly to `main`. [process.md](process.md)
+and `CLAUDE.md` (build, hook) are updated.
+
+**Not in this step:** Terraform or OpenTofu, Checkov on the `Dockerfile`, `fly.toml` or the shell
+scripts, a baseline file, Checkov's secrets scan, a separate required check, a mechanical guard
+for `.checkov.yaml`.
+
+**Risks:** the coding agent has no `workflows` permission, so a finding in a workflow is fixed by a
+human in a local session. The only guard against a skip added to silence a finding is the review
+agent, and `.checkov.yaml` is a file an agent can edit, so the diff must show it. A new Checkov
+release can add rules that fail an unchanged workflow; the pin and hashes make the update a
+deliberate one.
+
+**Done when**
+
+- [ ] `./gradlew build` fails on a workflow with an insecure setting and passes without
+- [ ] `iac.test.sh` shows that the script reports the rule and file, honours a skip, and passes a
+  clean workflow
+- [ ] The pre-commit hook refuses a commit with such a workflow
+- [ ] CI `build` fails on it in a pull request (throwaway)
+- [ ] The existing workflows pass, every skip has a reason
+- [ ] `process.md` and `CLAUDE.md` describe where the check runs
+
 ## Candidates for later steps
 
 Not planned, only to keep ideas. The order is decided when a step is done.
