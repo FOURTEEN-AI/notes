@@ -1,13 +1,20 @@
 package de.fourteen.notes.infrastructure;
 
+import de.fourteen.notes.domain.ActiveRuns;
+import de.fourteen.notes.domain.Branch;
 import de.fourteen.notes.domain.CheckState;
 import de.fourteen.notes.domain.Checks;
 import de.fourteen.notes.domain.Comment;
+import de.fourteen.notes.domain.CommitSha;
 import de.fourteen.notes.domain.DomainException;
 import de.fourteen.notes.domain.GitHub;
 import de.fourteen.notes.domain.Issue;
+import de.fourteen.notes.domain.IssueNumber;
 import de.fourteen.notes.domain.PullRequest;
+import de.fourteen.notes.domain.PullRequestNumber;
 import de.fourteen.notes.domain.PullRequestState;
+import de.fourteen.notes.domain.ThreadNumber;
+import de.fourteen.notes.domain.Url;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -92,28 +99,31 @@ class GitHubClient implements GitHub {
     }
 
     @Override
-    public PullRequest pullRequest(int number) {
+    public PullRequest pullRequest(PullRequestNumber number) {
         return toPullRequest(
                 call(() ->
-                        rest.get().uri("/pulls/{number}", number).retrieve().body(JsonNode.class)));
+                        rest.get()
+                                .uri("/pulls/{number}", number.value())
+                                .retrieve()
+                                .body(JsonNode.class)));
     }
 
     @Override
-    public Set<Integer> activeAgentRuns() {
+    public ActiveRuns activeAgentRuns() {
         return activeRuns("agent.yml", AGENT_RUN);
     }
 
     @Override
-    public Set<Integer> activeRefineRuns() {
+    public ActiveRuns activeRefineRuns() {
         return activeRuns("refine.yml", REFINE_RUN);
     }
 
     @Override
-    public List<Comment> comments(int number) {
+    public List<Comment> comments(ThreadNumber number) {
         JsonNode items =
                 call(() ->
                         rest.get()
-                                .uri("/issues/{number}/comments?per_page=100", number)
+                                .uri("/issues/{number}/comments?per_page=100", number.value())
                                 .retrieve()
                                 .body(JsonNode.class));
         return items.values().stream()
@@ -121,29 +131,29 @@ class GitHubClient implements GitHub {
                 .toList();
     }
 
-    private Set<Integer> activeRuns(String workflow, Pattern runName) {
+    private ActiveRuns activeRuns(String workflow, Pattern runName) {
         JsonNode runs =
                 call(() ->
                         rest.get()
                                 .uri("/actions/workflows/{workflow}/runs?per_page=30", workflow)
                                 .retrieve()
                                 .body(JsonNode.class));
-        Set<Integer> numbers = new HashSet<>();
+        Set<ThreadNumber> numbers = new HashSet<>();
         for (JsonNode run : runs.get("workflow_runs").values()) {
             Matcher matcher = runName.matcher(run.path("display_title").asString(""));
             if (!"completed".equals(run.path("status").asString()) && matcher.matches()) {
-                numbers.add(Integer.parseInt(matcher.group(1)));
+                numbers.add(new ThreadNumber(Integer.parseInt(matcher.group(1))));
             }
         }
-        return numbers;
+        return new ActiveRuns(numbers);
     }
 
     @Override
-    public Checks checks(String sha) {
+    public Checks checks(CommitSha sha) {
         JsonNode runs =
                 call(() ->
                         rest.get()
-                                .uri("/commits/{sha}/check-runs?per_page=100", sha)
+                                .uri("/commits/{sha}/check-runs?per_page=100", sha.value())
                                 .retrieve()
                                 .body(JsonNode.class));
         return new Checks(
@@ -154,36 +164,36 @@ class GitHubClient implements GitHub {
     }
 
     @Override
-    public void comment(int number, String body) {
+    public void comment(ThreadNumber number, String body) {
         call(() ->
                 rest.post()
-                        .uri("/issues/{number}/comments", number)
+                        .uri("/issues/{number}/comments", number.value())
                         .body(Map.of("body", body))
                         .retrieve()
                         .toBodilessEntity());
     }
 
     @Override
-    public void release(int number) {
+    public void release(IssueNumber number) {
         call(() ->
                 rest.post()
-                        .uri("/issues/{number}/labels", number)
+                        .uri("/issues/{number}/labels", number.value())
                         .body(Map.of("labels", List.of("agent")))
                         .retrieve()
                         .toBodilessEntity());
         call(() ->
                 rest.delete()
-                        .uri("/issues/{number}/labels/refine", number)
+                        .uri("/issues/{number}/labels/refine", number.value())
                         .retrieve()
                         .toBodilessEntity());
     }
 
     @Override
-    public void merge(int number, String sha) {
+    public void merge(PullRequestNumber number, CommitSha sha) {
         call(() ->
                 rest.put()
-                        .uri("/pulls/{number}/merge", number)
-                        .body(Map.of("sha", sha, "merge_method", "squash"))
+                        .uri("/pulls/{number}/merge", number.value())
+                        .body(Map.of("sha", sha.value(), "merge_method", "squash"))
                         .retrieve()
                         .toBodilessEntity());
     }
@@ -211,7 +221,7 @@ class GitHubClient implements GitHub {
 
     private static Issue toIssue(JsonNode issue) {
         return new Issue(
-                issue.get("number").asInt(),
+                new IssueNumber(issue.get("number").asInt()),
                 issue.get("title").asString(),
                 // An empty description is null.
                 issue.path("body").isString() ? issue.get("body").asString() : "",
@@ -220,13 +230,13 @@ class GitHubClient implements GitHub {
 
     private static PullRequest toPullRequest(JsonNode pr) {
         return new PullRequest(
-                pr.get("number").asInt(),
+                new PullRequestNumber(pr.get("number").asInt()),
                 pr.get("title").asString(),
                 // An empty description is null.
                 pr.path("body").isString() ? pr.get("body").asString() : "",
-                pr.get("html_url").asString(),
-                pr.get("head").get("ref").asString(),
-                pr.get("head").get("sha").asString(),
+                new Url(pr.get("html_url").asString()),
+                new Branch(pr.get("head").get("ref").asString()),
+                new CommitSha(pr.get("head").get("sha").asString()),
                 state(pr));
     }
 

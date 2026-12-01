@@ -41,14 +41,20 @@ class IdeaController {
         static IdeaResponse of(Idea idea) {
             return switch (idea.preview()) {
                 case IdeaPreview.None none -> response(idea, null, false);
-                case IdeaPreview.Deploying deploying -> response(idea, deploying.url(), false);
-                case IdeaPreview.Ready ready -> response(idea, ready.url(), true);
+                case IdeaPreview.Deploying deploying ->
+                        response(idea, deploying.url().value(), false);
+                case IdeaPreview.Ready ready -> response(idea, ready.url().value(), true);
             };
         }
 
         private static IdeaResponse response(Idea idea, @Nullable String url, boolean ready) {
             return new IdeaResponse(
-                    idea.number(), idea.title(), idea.description(), idea.status(), url, ready);
+                    idea.number().value(),
+                    idea.title(),
+                    idea.description(),
+                    idea.status(),
+                    url,
+                    ready);
         }
     }
 

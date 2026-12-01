@@ -7,11 +7,13 @@ import de.fourteen.notes.domain.Checks;
 import de.fourteen.notes.domain.DemoStep;
 import de.fourteen.notes.domain.DomainException;
 import de.fourteen.notes.domain.GitHub;
+import de.fourteen.notes.domain.IssueNumber;
 import de.fourteen.notes.domain.PullRequest;
+import de.fourteen.notes.domain.PullRequestNumber;
 import de.fourteen.notes.domain.PullRequestState;
 import java.util.Arrays;
 import java.util.List;
-import java.util.OptionalInt;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
@@ -81,9 +83,9 @@ public class PreviewService {
     public Preview get() {
         PullRequest pr = github.pullRequest(number());
         Checks checks = github.checks(pr.sha());
-        OptionalInt issue = pr.open() ? pr.issue() : OptionalInt.empty();
+        Optional<IssueNumber> issue = pr.open() ? pr.issue() : Optional.empty();
         return new Preview(
-                pr.number(),
+                pr.number().value(),
                 pr.title(),
                 pr.state(),
                 deployedSha,
@@ -92,18 +94,17 @@ public class PreviewService {
                 checks.acceptance(),
                 pr.open() && checks.green(),
                 demo(pr.body()),
-                issue.isPresent() ? issue.getAsInt() : null,
-                issue.isPresent()
-                        ? AcceptanceCriteria.pendingProposal(github.comments(issue.getAsInt()))
-                                .orElse(null)
-                        : null);
+                issue.map(IssueNumber::value).orElse(null),
+                issue.flatMap(idea ->
+                                AcceptanceCriteria.pendingProposal(github.comments(idea.thread())))
+                        .orElse(null));
     }
 
     public void feedback(String text) {
         if (text == null || text.isBlank()) {
             throw new DomainException(DomainException.Kind.INVALID, "text must not be blank");
         }
-        github.comment(number(), FEEDBACK_MARKER + "\n\n" + text.strip());
+        github.comment(number().thread(), FEEDBACK_MARKER + "\n\n" + text.strip());
     }
 
     /**
@@ -137,10 +138,10 @@ public class PreviewService {
         }
     }
 
-    private int number() {
+    private PullRequestNumber number() {
         if (pullRequest == null) {
             throw new DomainException(DomainException.Kind.NOT_FOUND, "not a preview app");
         }
-        return pullRequest;
+        return new PullRequestNumber(pullRequest);
     }
 }

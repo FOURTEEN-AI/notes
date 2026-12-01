@@ -5,4 +5,8 @@ package de.fourteen.notes.domain;
  * (the coding agent works on it). The chat of an idea starts with its description.
  */
 public record Idea(
-        int number, String title, String description, IdeaStatus status, IdeaPreview preview) {}
+        IssueNumber number,
+        String title,
+        String description,
+        IdeaStatus status,
+        IdeaPreview preview) {}

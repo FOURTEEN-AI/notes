@@ -1,26 +1,19 @@
 package de.fourteen.notes.domain;
 
-import java.util.OptionalInt;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.Optional;
 
 public record PullRequest(
-        int number,
+        PullRequestNumber number,
         String title,
         String body,
-        String url,
-        String branch,
-        String sha,
+        Url url,
+        Branch branch,
+        CommitSha sha,
         PullRequestState state) {
 
-    private static final Pattern AGENT_BRANCH = Pattern.compile("agent/issue-(\\d+)");
-
     /** The idea this pull request implements, if it is the coding agent's branch. */
-    public OptionalInt issue() {
-        Matcher matcher = AGENT_BRANCH.matcher(branch == null ? "" : branch);
-        return matcher.matches()
-                ? OptionalInt.of(Integer.parseInt(matcher.group(1)))
-                : OptionalInt.empty();
+    public Optional<IssueNumber> issue() {
+        return branch.agentIssue();
     }
 
     public boolean open() {

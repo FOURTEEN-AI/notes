@@ -1,7 +1,6 @@
 package de.fourteen.notes.domain;
 
 import java.util.List;
-import java.util.Set;
 
 /**
  * The few things the app needs from GitHub. GitHub stays the source of truth: the app stores
@@ -18,25 +17,25 @@ public interface GitHub {
 
     List<PullRequest> openPullRequests();
 
-    PullRequest pullRequest(int number);
+    PullRequest pullRequest(PullRequestNumber number);
 
-    /** The numbers (issue or pull request) for which the coding agent runs or is queued. */
-    Set<Integer> activeAgentRuns();
+    /** The runs of the coding agent, named by the issue or pull request they work on. */
+    ActiveRuns activeAgentRuns();
 
-    /** The numbers of the issues for which the refine agent runs or is queued. */
-    Set<Integer> activeRefineRuns();
+    /** The runs of the refine agent, named by the issue they work on. */
+    ActiveRuns activeRefineRuns();
 
-    /** The comments of an issue, oldest first. */
-    List<Comment> comments(int number);
+    /** The comments of an issue or pull request, oldest first. */
+    List<Comment> comments(ThreadNumber number);
 
     /** The latest runs of the checks `build`, `review`, `acceptance` and `preview` on a commit. */
-    Checks checks(String sha);
+    Checks checks(CommitSha sha);
 
-    void comment(int number, String body);
+    void comment(ThreadNumber number, String body);
 
     /** Swaps the label `refine` of an idea for `agent`, which starts the coding agent. */
-    void release(int number);
+    void release(IssueNumber number);
 
     /** Squash-merges, but only if the head is still the given commit. */
-    void merge(int number, String sha);
+    void merge(PullRequestNumber number, CommitSha sha);
 }

@@ -11,8 +11,8 @@ public sealed interface IdeaPreview {
     record None() implements IdeaPreview {}
 
     /** The pull request exists; its preview app is not deployed yet. */
-    record Deploying(String url) implements IdeaPreview {}
+    record Deploying(Url url) implements IdeaPreview {}
 
     /** The preview app is deployed. */
-    record Ready(String url) implements IdeaPreview {}
+    record Ready(Url url) implements IdeaPreview {}
 }

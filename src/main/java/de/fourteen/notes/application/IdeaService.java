@@ -1,6 +1,8 @@
 package de.fourteen.notes.application;
 
 import de.fourteen.notes.domain.AcceptanceCriteria;
+import de.fourteen.notes.domain.ActiveRuns;
+import de.fourteen.notes.domain.Branch;
 import de.fourteen.notes.domain.ChatMessage;
 import de.fourteen.notes.domain.CheckState;
 import de.fourteen.notes.domain.Checks;
@@ -11,13 +13,13 @@ import de.fourteen.notes.domain.Idea;
 import de.fourteen.notes.domain.IdeaPreview;
 import de.fourteen.notes.domain.IdeaStatus;
 import de.fourteen.notes.domain.Issue;
+import de.fourteen.notes.domain.IssueNumber;
 import de.fourteen.notes.domain.PullRequest;
 import de.fourteen.notes.domain.Scenario;
 import de.fourteen.notes.domain.ScenarioReport;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
@@ -36,13 +38,13 @@ public class IdeaService {
 
     public List<Idea> list() {
         List<Issue> issues = github.openIdeaIssues();
-        Map<String, PullRequest> pullRequests =
+        Map<Branch, PullRequest> pullRequests =
                 github.openPullRequests().stream()
                         .collect(
                                 Collectors.toMap(
                                         PullRequest::branch, Function.identity(), (a, b) -> a));
-        Set<Integer> agentRuns = github.activeAgentRuns();
-        Set<Integer> refineRuns = github.activeRefineRuns();
+        ActiveRuns agentRuns = github.activeAgentRuns();
+        ActiveRuns refineRuns = github.activeRefineRuns();
         return issues.stream()
                 .map(issue -> {
                     if (issue.refining()) {
@@ -50,7 +52,7 @@ public class IdeaService {
                                 issue.number(),
                                 issue.title(),
                                 issue.body(),
-                                IdeaStatus.refine(refineRuns.contains(issue.number())),
+                                IdeaStatus.refine(refineRuns.includes(issue.number())),
                                 new IdeaPreview.None());
                     }
                     PullRequest pr = pullRequests.get(issue.branch());
@@ -59,11 +61,11 @@ public class IdeaService {
                                 issue.number(),
                                 issue.title(),
                                 issue.body(),
-                                IdeaStatus.withoutPullRequest(agentRuns.contains(issue.number())),
+                                IdeaStatus.withoutPullRequest(agentRuns.includes(issue.number())),
                                 new IdeaPreview.None());
                     }
                     boolean running =
-                            agentRuns.contains(issue.number()) || agentRuns.contains(pr.number());
+                            agentRuns.includes(issue.number()) || agentRuns.includes(pr.number());
                     Checks checks = github.checks(pr.sha());
                     return new Idea(
                             issue.number(),
@@ -88,7 +90,7 @@ public class IdeaService {
     }
 
     public List<ChatMessage> messages(int number) {
-        return github.comments(number).stream()
+        return github.comments(new IssueNumber(number).thread()).stream()
                 .map(ChatMessage::of)
                 .flatMap(Optional::stream)
                 .toList();
@@ -99,7 +101,7 @@ public class IdeaService {
             throw new DomainException(DomainException.Kind.INVALID, "text must not be blank");
         }
         ChatMessage message = ChatMessage.fromHuman(text.strip());
-        github.comment(number, message.toComment());
+        github.comment(new IssueNumber(number).thread(), message.toComment());
         return message;
     }
 
@@ -108,7 +110,7 @@ public class IdeaService {
      * of the refine agent changes or removes.
      */
     public List<Scenario> previousScenarios(int number) {
-        return github.comments(number).stream()
+        return github.comments(new IssueNumber(number).thread()).stream()
                 .map(Comment::body)
                 .filter(body -> body.startsWith("## Refine"))
                 .reduce((first, second) -> second)
@@ -128,12 +130,13 @@ public class IdeaService {
      */
     public void approve(int number) {
         String proposal =
-                AcceptanceCriteria.pendingProposal(github.comments(number))
+                AcceptanceCriteria.pendingProposal(
+                                github.comments(new IssueNumber(number).thread()))
                         .orElseThrow(() ->
                                 new DomainException(
                                         DomainException.Kind.CONFLICT,
                                         "there is no pending proposal to approve"));
-        github.comment(number, AcceptanceCriteria.toComment(proposal));
-        github.release(number);
+        github.comment(new IssueNumber(number).thread(), AcceptanceCriteria.toComment(proposal));
+        github.release(new IssueNumber(number));
     }
 }
