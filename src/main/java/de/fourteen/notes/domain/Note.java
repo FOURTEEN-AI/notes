@@ -2,4 +2,4 @@ package de.fourteen.notes.domain;
 
 import java.time.OffsetDateTime;
 
-public record Note(long id, String text, OffsetDateTime createdAt) {}
+public record Note(NoteId id, NoteText text, OffsetDateTime createdAt) {}

@@ -2,7 +2,9 @@ package de.fourteen.notes.web;
 
 import de.fourteen.notes.application.NoteService;
 import de.fourteen.notes.domain.Note;
+import java.time.OffsetDateTime;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -18,7 +20,15 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/notes")
 class NoteController {
 
-    record NewNote(String text) {}
+    record NewNote(@Nullable String text) {}
+
+    /** A note as the frontend reads it. */
+    record NoteResponse(long id, String text, OffsetDateTime createdAt) {
+
+        static NoteResponse of(Note note) {
+            return new NoteResponse(note.id().value(), note.text().value(), note.createdAt());
+        }
+    }
 
     private final NoteService notes;
 
@@ -27,16 +37,16 @@ class NoteController {
     }
 
     @GetMapping
-    List<Note> list() {
-        return notes.list();
+    List<NoteResponse> list() {
+        return notes.list().stream().map(NoteResponse::of).toList();
     }
 
     // JSON only: a cross-site form cannot send it, which is the CSRF protection (see
     // SecurityConfiguration).
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    Note create(@RequestBody NewNote note) {
-        return notes.create(note.text());
+    NoteResponse create(@RequestBody NewNote note) {
+        return NoteResponse.of(notes.create(note.text()));
     }
 
     @DeleteMapping("/{id}")

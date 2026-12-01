@@ -46,10 +46,11 @@ public class NotizenStage extends Stage<NotizenStage> {
     public NotizenStage ich_loesche_die_Notiz_$(String text) {
         long id =
                 notizen.list().stream()
-                        .filter(note -> note.text().equals(text))
+                        .filter(note -> note.text().value().equals(text))
                         .findFirst()
                         .orElseThrow()
-                        .id();
+                        .id()
+                        .value();
         notizen.delete(id);
         return self();
     }
@@ -64,7 +65,8 @@ public class NotizenStage extends Stage<NotizenStage> {
     }
 
     public NotizenStage die_Liste_zeigt_die_Notizen_$_in_dieser_Reihenfolge(String... texte) {
-        assertThat(notizen.list().stream().map(Note::text).toList()).isEqualTo(List.of(texte));
+        assertThat(notizen.list().stream().map(note -> note.text().value()).toList())
+                .isEqualTo(List.of(texte));
         return self();
     }
 

@@ -8,8 +8,8 @@ public interface NoteRepository {
     /** All notes, newest first. */
     List<Note> newestFirst();
 
-    Note add(String text);
+    Note add(NoteText text);
 
     /** False if there is no note with this id. */
-    boolean remove(long id);
+    boolean remove(NoteId id);
 }

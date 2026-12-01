@@ -2,8 +2,11 @@ package de.fourteen.notes.application;
 
 import de.fourteen.notes.domain.DomainException;
 import de.fourteen.notes.domain.Note;
+import de.fourteen.notes.domain.NoteId;
 import de.fourteen.notes.domain.NoteRepository;
+import de.fourteen.notes.domain.NoteText;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -19,15 +22,12 @@ public class NoteService {
         return notes.newestFirst();
     }
 
-    public Note create(String text) {
-        if (text == null || text.isBlank()) {
-            throw new DomainException(DomainException.Kind.INVALID, "text must not be blank");
-        }
-        return notes.add(text);
+    public Note create(@Nullable String text) {
+        return notes.add(NoteText.of(text));
     }
 
     public void delete(long id) {
-        if (!notes.remove(id)) {
+        if (!notes.remove(new NoteId(id))) {
             throw new DomainException(DomainException.Kind.NOT_FOUND, "note not found");
         }
     }

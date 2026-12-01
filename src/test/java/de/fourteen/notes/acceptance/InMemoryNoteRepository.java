@@ -1,7 +1,9 @@
 package de.fourteen.notes.acceptance;
 
 import de.fourteen.notes.domain.Note;
+import de.fourteen.notes.domain.NoteId;
 import de.fourteen.notes.domain.NoteRepository;
+import de.fourteen.notes.domain.NoteText;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,14 +20,14 @@ class InMemoryNoteRepository implements NoteRepository {
     }
 
     @Override
-    public Note add(String text) {
-        Note note = new Note(nextId++, text, OffsetDateTime.now());
+    public Note add(NoteText text) {
+        Note note = new Note(new NoteId(nextId++), text, OffsetDateTime.now());
         notes.add(note);
         return note;
     }
 
     @Override
-    public boolean remove(long id) {
-        return notes.removeIf(note -> note.id() == id);
+    public boolean remove(NoteId id) {
+        return notes.removeIf(note -> note.id().equals(id));
     }
 }

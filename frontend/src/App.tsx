@@ -3,7 +3,7 @@ import type { components } from './api';
 import { Ideas } from './Ideas';
 import { PreviewBar } from './PreviewBar';
 
-type Note = components['schemas']['Note'];
+type Note = components['schemas']['NoteResponse'];
 
 export function App() {
   const [notes, setNotes] = useState<Note[]>([]);

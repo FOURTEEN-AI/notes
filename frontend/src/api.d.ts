@@ -156,9 +156,9 @@ export interface components {
       text: string;
     };
     NewNote: {
-      text: string;
+      text: string | null;
     };
-    Note: {
+    NoteResponse: {
       /** Format: int64 */
       id: number;
       text: string;
@@ -284,7 +284,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          '*/*': components['schemas']['Note'][];
+          '*/*': components['schemas']['NoteResponse'][];
         };
       };
     };
@@ -308,7 +308,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          '*/*': components['schemas']['Note'];
+          '*/*': components['schemas']['NoteResponse'];
         };
       };
     };
