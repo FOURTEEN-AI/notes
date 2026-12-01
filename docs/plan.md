@@ -1055,6 +1055,63 @@ security.
 - [ ] `.github/security.test.sh` passes in `build`
 - [ ] `process.md` and `CLAUDE.md` describe where the check runs and that it is not required yet
 
+## Step 18: a vulnerability alert without a Dependabot pull request is fixed by an agent
+
+**Result:** an open Dependabot alert for which Dependabot opens no pull request (the fixed version
+is outside the range that the parent package declares, as with `katex` under
+`micromark-extension-math`, alert 1) no longer waits for the human. A nightly job finds it and the
+coding agent opens a pull request with the smallest fix, or says why there is none.
+
+**Scope**
+
+- A workflow `alert-fixes.yml`, nightly after Dependabot's daily run and on request
+  (`workflow_dispatch`). It lists the open alerts of the repository (`gh api
+  repos/{repo}/dependabot/alerts?state=open`) and takes the oldest one that is at least a day old
+  and has no open pull request on a `dependabot/*` branch that names the package. One alert per
+  run, so that a failure does not hide behind a second fix.
+- The `GITHUB_TOKEN` cannot read Dependabot alerts. A fine-grained token with only "Dependabot
+  alerts: read" (secret `ALERTS_GITHUB_TOKEN`) is used in the listing step and nowhere else; the
+  job checks out no code of a pull request.
+- The job starts `agent.yml` with a new input `alert=<number>`, next to `dependency`. The agent
+  works on the branch `agent/alert-<n>`, without issue, scenarios or phases (a pull request from
+  a branch that is not `agent/issue-<n>` has no acceptance criteria). It gets the advisory, the
+  vulnerable range, the patched version and `pnpm why` or `./gradlew dependencyInsight` for the
+  path. The order of its options: raise the direct dependency that brings the package in; else a
+  `pnpm.overrides` entry or a Gradle constraint with a comment that names the alert and the reason;
+  else stop. It changes nothing else, and runs `./gradlew build` before it pushes.
+- The pull request has no demo tour (nothing to demo) and links the alert. The checks run as for
+  any agent pull request: `build`, `secret-scan`, `image-scan`, and the review of the diff.
+- A human merges it. An override outside the declared range of a parent is the kind of change the
+  human should see once; unlike Dependabot's own pull requests it is not merged by itself.
+- The agent never dismisses an alert. When there is no safe fix (no patched version, the override
+  breaks `build`), it opens the issue "Alert <n>: <package>" with what it tried and the choice
+  (wait, accept the risk and dismiss, replace the package), and the job does not pick that alert
+  again while the issue is open. After a pull request is closed without a merge it does the same.
+- At most 3 rounds of failed checks on that pull request, then it waits for the human, as in step 7.
+
+**Process:** built in a local session and committed directly to `main`, including the workflow
+changes. [process.md](process.md) gets a row for the alert without a pull request.
+
+**Not in this step:** alerts in versions that the Spring Boot BOM manages (they come with the next
+Boot update, see step 7), grouping of several alerts in one pull request, auto-merge of the fix,
+dismissing alerts, alerts of the container image (step 8 has its own issue).
+
+**Risks:** the agent changes dependency files on its own judgement. An override can break a
+parent package at run time in a way the tests do not show; this is why a human merges. The extra
+token can read the alerts of the repository, which list vulnerabilities that are not fixed yet;
+it has no write permission. An advisory text is untrusted input for the agent (prompt
+injection): it works on the diff of dependency files only, and the review of the pull request
+reads that diff.
+
+**Done when**
+
+- [ ] The alert of `katex` (alert 1) becomes a pull request with an override or a raised parent,
+  linked to the alert (proof with the real alert)
+- [ ] An alert with an open Dependabot pull request is skipped
+- [ ] An alert without a safe fix produces the issue and is not picked again
+- [ ] After 3 failed rounds the pull request waits for the human with a comment
+- [ ] `process.md` and `CLAUDE.md` describe the workflow, the token and the human merge
+
 ## Candidates for later steps
 
 Not planned, only to keep ideas. The order is decided when a step is done.
