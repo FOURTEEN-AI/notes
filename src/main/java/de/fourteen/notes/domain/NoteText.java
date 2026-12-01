@@ -9,6 +9,10 @@ public record NoteText(String value) {
         if (value.isBlank()) {
             throw new DomainException(DomainException.Kind.INVALID, "text must not be blank");
         }
+        if (value.length() > 280) {
+            throw new DomainException(
+                    DomainException.Kind.INVALID, "text too long (at most 280 characters)");
+        }
     }
 
     /** For input that may be missing: a missing text is as invalid as a blank one. */

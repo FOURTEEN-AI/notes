@@ -5,6 +5,8 @@ import { PreviewBar } from './PreviewBar';
 
 type Note = components['schemas']['NoteResponse'];
 
+const MAX_LENGTH = 280;
+
 export function App() {
   const [notes, setNotes] = useState<Note[]>([]);
   const [text, setText] = useState('');
@@ -62,7 +64,11 @@ export function App() {
             placeholder="Neue Notiz"
             rows={4}
           />
-          <button type="submit" disabled={text.trim() === ''}>
+          <p className={text.length > MAX_LENGTH ? 'error' : undefined}>
+            {text.length}/{MAX_LENGTH}
+            {text.length > MAX_LENGTH && ' – Die Notiz ist zu lang.'}
+          </p>
+          <button type="submit" disabled={text.trim() === '' || text.length > MAX_LENGTH}>
             Speichern
           </button>
         </form>
