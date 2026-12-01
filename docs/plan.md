@@ -1141,3 +1141,20 @@ Not planned, only to keep ideas. The order is decided when a step is done.
 - Size limits and vertical slicing: an idea with more than about 12 scenarios is too big for one
   pull request and one demo. The refine agent splits it into several ideas, each a thin slice
   through all layers that can be demoed on its own, never along layers (domain, API, UI).
+- German JGiven: the acceptance tests extend the German base classes of JGiven 3.0
+  (`com.tngtech.jgiven.junit5.lang.de.SzenarioTest`, stages from `com.tngtech.jgiven.lang.de.Stufe`
+  with `gegeben`, `wenn`, `dann`, `und`), so the report has German intro words like the scenarios.
+  `report.mjs` then reads `wenn`, `dann` and `und` (the keyword map of `gherkin.mjs` has them
+  already). Do it in one commit on `main` before a pull request uses it, because `acceptance`
+  compares the report with the one of `main`; every existing test and stage changes. Only after
+  step 6.
+- A check that comes sooner and judges better in phase 1: today the coding agent learns about a
+  finding of `acceptance` only after the push, `build` and the check, about ten minutes a round, and
+  it cannot run the check itself (no `node` in its tools, no model token for the judgement of the
+  stage methods). Two parts. First, a script for the agent (`.github/acceptance/local.sh` and its
+  line in `allowedTools`) that runs the deterministic comparison and the judgement before it pushes,
+  like `smells` in step 9. Second, the question to Haiku in `stages.mjs` says that in phase 1 the
+  production code is a stub, so missing behaviour behind the stub is no finding, and only what the
+  agent can change in phase 1 counts as a round. Seen on PR #46 (issue #45): the judgement asked
+  for a length check in `NoteText.of`, which phase 1 must not write, and three rounds went on
+  findings of the wording.
