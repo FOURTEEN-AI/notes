@@ -8,6 +8,7 @@ import de.fourteen.notes.domain.Comment;
 import de.fourteen.notes.domain.DomainException;
 import de.fourteen.notes.domain.GitHub;
 import de.fourteen.notes.domain.Idea;
+import de.fourteen.notes.domain.IdeaPreview;
 import de.fourteen.notes.domain.IdeaStatus;
 import de.fourteen.notes.domain.Issue;
 import de.fourteen.notes.domain.PullRequest;
@@ -19,7 +20,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 /** Feature ideas and their chats, all kept on GitHub. */
@@ -51,21 +51,28 @@ public class IdeaService {
                                 issue.title(),
                                 issue.body(),
                                 IdeaStatus.refine(refineRuns.contains(issue.number())),
-                                null,
-                                false);
+                                new IdeaPreview.None());
                     }
                     PullRequest pr = pullRequests.get(issue.branch());
+                    if (pr == null) {
+                        return new Idea(
+                                issue.number(),
+                                issue.title(),
+                                issue.body(),
+                                IdeaStatus.withoutPullRequest(agentRuns.contains(issue.number())),
+                                new IdeaPreview.None());
+                    }
                     boolean running =
-                            agentRuns.contains(issue.number())
-                                    || (pr != null && agentRuns.contains(pr.number()));
-                    @Nullable Checks checks = pr == null ? null : github.checks(pr.sha());
+                            agentRuns.contains(issue.number()) || agentRuns.contains(pr.number());
+                    Checks checks = github.checks(pr.sha());
                     return new Idea(
                             issue.number(),
                             issue.title(),
                             issue.body(),
                             IdeaStatus.of(running, checks),
-                            pr == null ? null : issue.previewUrl(),
-                            checks != null && checks.preview() == CheckState.SUCCESS);
+                            checks.preview() == CheckState.SUCCESS
+                                    ? new IdeaPreview.Ready(issue.previewUrl())
+                                    : new IdeaPreview.Deploying(issue.previewUrl()));
                 })
                 .toList();
     }
@@ -76,7 +83,8 @@ public class IdeaService {
         }
         String body = description == null ? "" : description;
         Issue issue = github.createIssue(title.strip(), body);
-        return new Idea(issue.number(), issue.title(), body, IdeaStatus.REFINING, null, false);
+        return new Idea(
+                issue.number(), issue.title(), body, IdeaStatus.REFINING, new IdeaPreview.None());
     }
 
     public List<ChatMessage> messages(int number) {

@@ -3,7 +3,7 @@ import type { components } from './api';
 
 // The types of the API come from the backend (frontend/src/api.d.ts, .github/api-types.sh).
 type Schemas = components['schemas'];
-type Idea = Schemas['Idea'];
+type Idea = Schemas['IdeaResponse'];
 type Status = Idea['status'];
 type Message = Schemas['ChatMessage'];
 type Scenario = Schemas['ScenarioResponse'];

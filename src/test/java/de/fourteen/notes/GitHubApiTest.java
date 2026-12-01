@@ -432,7 +432,7 @@ class GitHubApiTest {
                 .andRespond(json(checkRuns("success", "success")));
 
         mvc.perform(get("/api/preview").header(HttpHeaders.AUTHORIZATION, LOGIN))
-                .andExpect(jsonPath("$.state").value("merged"))
+                .andExpect(jsonPath("$.state").value("MERGED"))
                 .andExpect(jsonPath("$.mergeable").value(false));
     }
 

@@ -169,7 +169,7 @@ export interface components {
       title: string;
       description: string;
     };
-    Idea: {
+    IdeaResponse: {
       /** Format: int32 */
       number: number;
       title: string;
@@ -201,7 +201,8 @@ export interface components {
       /** Format: int32 */
       number: number;
       title: string;
-      state: string;
+      /** @enum {string} */
+      state: 'OPEN' | 'CLOSED' | 'MERGED';
       deployedSha: string | null;
       /** @enum {string} */
       build: 'PENDING' | 'SUCCESS' | 'FAILURE';
@@ -327,7 +328,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          '*/*': components['schemas']['Idea'][];
+          '*/*': components['schemas']['IdeaResponse'][];
         };
       };
     };
@@ -351,7 +352,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          '*/*': components['schemas']['Idea'];
+          '*/*': components['schemas']['IdeaResponse'];
         };
       };
     };

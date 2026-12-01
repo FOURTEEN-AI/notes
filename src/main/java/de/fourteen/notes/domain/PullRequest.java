@@ -4,7 +4,6 @@ import java.util.OptionalInt;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** state is "open", "closed" or "merged". */
 public record PullRequest(
         int number,
         String title,
@@ -12,7 +11,7 @@ public record PullRequest(
         String url,
         String branch,
         String sha,
-        String state) {
+        PullRequestState state) {
 
     private static final Pattern AGENT_BRANCH = Pattern.compile("agent/issue-(\\d+)");
 
@@ -25,6 +24,6 @@ public record PullRequest(
     }
 
     public boolean open() {
-        return "open".equals(state);
+        return state == PullRequestState.OPEN;
     }
 }

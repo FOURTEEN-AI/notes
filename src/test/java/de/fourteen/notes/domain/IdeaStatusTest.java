@@ -11,7 +11,7 @@ class IdeaStatusTest {
 
     @Test
     void a_running_agent_wins() {
-        assertThat(IdeaStatus.of(true, null)).isEqualTo(IdeaStatus.AGENT_WORKING);
+        assertThat(IdeaStatus.withoutPullRequest(true)).isEqualTo(IdeaStatus.AGENT_WORKING);
         assertThat(IdeaStatus.of(true, new Checks(SUCCESS, FAILURE, SUCCESS, SUCCESS)))
                 .isEqualTo(IdeaStatus.AGENT_WORKING);
     }
@@ -38,6 +38,6 @@ class IdeaStatusTest {
                 .isEqualTo(IdeaStatus.WAITING_FOR_HUMAN);
         assertThat(IdeaStatus.of(false, new Checks(SUCCESS, SUCCESS, FAILURE, SUCCESS)))
                 .isEqualTo(IdeaStatus.WAITING_FOR_HUMAN);
-        assertThat(IdeaStatus.of(false, null)).isEqualTo(IdeaStatus.WAITING_FOR_HUMAN);
+        assertThat(IdeaStatus.withoutPullRequest(false)).isEqualTo(IdeaStatus.WAITING_FOR_HUMAN);
     }
 }

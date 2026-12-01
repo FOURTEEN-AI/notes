@@ -32,7 +32,8 @@ case "$mode" in
     trap 'rm -rf "$tmp"' EXIT
     generate "$tmp/api.d.ts"
     if ! diff -u "$target" "$tmp/api.d.ts"; then
-      echo "api-types: $target is out of date; run .github/api-types.sh write and commit it." >&2
+      echo "api-types: $target is out of date. Run ./gradlew test -x frontendBuild --tests '*OpenApiSpecTest'" >&2
+      echo "(-x: the frontend build fails on the old file), then .github/api-types.sh write, and commit it." >&2
       exit 1
     fi
     ;;

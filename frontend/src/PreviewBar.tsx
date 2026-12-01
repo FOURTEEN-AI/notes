@@ -87,7 +87,7 @@ export function PreviewBar() {
       return;
     }
     setMessage('Gemergt. Die Änderung geht jetzt in Produktion, diese Preview wird entfernt.');
-    setPreview({ ...preview!, state: 'merged', mergeable: false });
+    setPreview({ ...preview!, state: 'MERGED', mergeable: false });
   }
 
   return (
@@ -105,8 +105,8 @@ export function PreviewBar() {
         <span className={`check ${preview.acceptance.toLowerCase()}`}>
           acceptance {checkLabels[preview.acceptance]}
         </span>
-        {preview.state !== 'open' && (
-          <span>{preview.state === 'merged' ? 'gemergt' : 'geschlossen'}</span>
+        {preview.state !== 'OPEN' && (
+          <span>{preview.state === 'MERGED' ? 'gemergt' : 'geschlossen'}</span>
         )}
       </span>
       {newVersion && (
@@ -117,10 +117,10 @@ export function PreviewBar() {
           </button>
         </p>
       )}
-      {preview.state === 'open' && loadedSha.current && (
+      {preview.state === 'OPEN' && loadedSha.current && (
         <Tour steps={preview.demo} sha={loadedSha.current} onMismatch={prefillFeedback} />
       )}
-      {preview.state === 'open' && preview.proposal && (
+      {preview.state === 'OPEN' && preview.proposal && (
         <details open>
           <summary>Der Agent schlägt geänderte Szenarien vor</summary>
           <pre>{preview.proposal}</pre>
@@ -131,7 +131,7 @@ export function PreviewBar() {
           </a>
         </details>
       )}
-      {preview.state === 'open' && (
+      {preview.state === 'OPEN' && (
         <form onSubmit={sendFeedback}>
           <textarea
             ref={feedbackField}

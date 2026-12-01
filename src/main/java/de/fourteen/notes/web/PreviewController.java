@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import de.fourteen.notes.application.PreviewService;
 import de.fourteen.notes.domain.CheckState;
 import de.fourteen.notes.domain.DemoStep;
+import de.fourteen.notes.domain.PullRequestState;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
@@ -27,7 +28,7 @@ class PreviewController {
     record PreviewResponse(
             int number,
             String title,
-            String state,
+            PullRequestState state,
             @Nullable String deployedSha,
             CheckState build,
             CheckState review,

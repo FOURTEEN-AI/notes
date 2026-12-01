@@ -1,7 +1,5 @@
 package de.fourteen.notes.domain;
 
-import org.jspecify.annotations.Nullable;
-
 /** Where an idea (an open issue with the label `refine` or `agent`) stands, derived from GitHub. */
 public enum IdeaStatus {
     REFINING,
@@ -16,19 +14,21 @@ public enum IdeaStatus {
         return refineRuns ? REFINING : WAITING_FOR_ANSWER;
     }
 
+    /** The status of a released idea that has no pull request yet. */
+    public static IdeaStatus withoutPullRequest(boolean agentRuns) {
+        // No pull request and no agent: the agent run failed.
+        return agentRuns ? AGENT_WORKING : WAITING_FOR_HUMAN;
+    }
+
     /**
-     * The status of an idea that has been released to the coding agent.
+     * The status of a released idea that has a pull request.
      *
      * @param agentRuns whether the coding agent runs or is queued for the issue or its pull request
-     * @param checks the checks of the pull request, or null if there is none yet
+     * @param checks the checks of the pull request
      */
-    public static IdeaStatus of(boolean agentRuns, @Nullable Checks checks) {
+    public static IdeaStatus of(boolean agentRuns, Checks checks) {
         if (agentRuns) {
             return AGENT_WORKING;
-        }
-        if (checks == null) {
-            // No pull request and no agent: the agent run failed.
-            return WAITING_FOR_HUMAN;
         }
         if (checks.green()) {
             return READY_FOR_DEMO;

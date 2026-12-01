@@ -8,6 +8,7 @@ import de.fourteen.notes.domain.DemoStep;
 import de.fourteen.notes.domain.DomainException;
 import de.fourteen.notes.domain.GitHub;
 import de.fourteen.notes.domain.PullRequest;
+import de.fourteen.notes.domain.PullRequestState;
 import java.util.Arrays;
 import java.util.List;
 import java.util.OptionalInt;
@@ -35,7 +36,7 @@ public class PreviewService {
     public record Preview(
             int number,
             String title,
-            String state,
+            PullRequestState state,
             @Nullable String deployedSha,
             CheckState build,
             CheckState review,

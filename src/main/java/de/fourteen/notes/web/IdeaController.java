@@ -3,8 +3,11 @@ package de.fourteen.notes.web;
 import de.fourteen.notes.application.IdeaService;
 import de.fourteen.notes.domain.ChatMessage;
 import de.fourteen.notes.domain.Idea;
+import de.fourteen.notes.domain.IdeaPreview;
+import de.fourteen.notes.domain.IdeaStatus;
 import de.fourteen.notes.domain.Scenario;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,6 +26,32 @@ class IdeaController {
 
     record NewMessage(String text) {}
 
+    /**
+     * An idea with its preview as the frontend reads it: the address once a pull request exists,
+     * and whether the preview app is deployed.
+     */
+    record IdeaResponse(
+            int number,
+            String title,
+            String description,
+            IdeaStatus status,
+            @Nullable String previewUrl,
+            boolean previewReady) {
+
+        static IdeaResponse of(Idea idea) {
+            return switch (idea.preview()) {
+                case IdeaPreview.None none -> response(idea, null, false);
+                case IdeaPreview.Deploying deploying -> response(idea, deploying.url(), false);
+                case IdeaPreview.Ready ready -> response(idea, ready.url(), true);
+            };
+        }
+
+        private static IdeaResponse response(Idea idea, @Nullable String url, boolean ready) {
+            return new IdeaResponse(
+                    idea.number(), idea.title(), idea.description(), idea.status(), url, ready);
+        }
+    }
+
     /** The steps as a plain list, as the idea chat shows them. */
     record ScenarioResponse(String title, List<String> steps) {
 
@@ -38,15 +67,15 @@ class IdeaController {
     }
 
     @GetMapping
-    List<Idea> list() {
-        return ideas.list();
+    List<IdeaResponse> list() {
+        return ideas.list().stream().map(IdeaResponse::of).toList();
     }
 
     // JSON only, like all writes (see SecurityConfiguration).
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    Idea create(@RequestBody NewIdea idea) {
-        return ideas.create(idea.title(), idea.description());
+    IdeaResponse create(@RequestBody NewIdea idea) {
+        return IdeaResponse.of(ideas.create(idea.title(), idea.description()));
     }
 
     @GetMapping("/{number}/messages")

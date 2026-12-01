@@ -7,6 +7,7 @@ import de.fourteen.notes.domain.DomainException;
 import de.fourteen.notes.domain.GitHub;
 import de.fourteen.notes.domain.Issue;
 import de.fourteen.notes.domain.PullRequest;
+import de.fourteen.notes.domain.PullRequestState;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -226,7 +227,19 @@ class GitHubClient implements GitHub {
                 pr.get("html_url").asString(),
                 pr.get("head").get("ref").asString(),
                 pr.get("head").get("sha").asString(),
-                pr.path("merged").asBoolean(false) ? "merged" : pr.get("state").asString());
+                state(pr));
+    }
+
+    private static PullRequestState state(JsonNode pr) {
+        if (pr.path("merged").asBoolean(false)) {
+            return PullRequestState.MERGED;
+        }
+        String state = pr.get("state").asString();
+        return switch (state) {
+            case "open" -> PullRequestState.OPEN;
+            case "closed" -> PullRequestState.CLOSED;
+            default -> throw new IllegalStateException("unknown pull request state: " + state);
+        };
     }
 
     private <T> T call(Supplier<T> request) {
