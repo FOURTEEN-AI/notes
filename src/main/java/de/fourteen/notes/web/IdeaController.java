@@ -42,7 +42,7 @@ class IdeaController {
 
         static IdeaResponse of(Idea idea) {
             return switch (idea.preview()) {
-                case IdeaPreview.None none -> response(idea, null, false);
+                case IdeaPreview.None _ -> response(idea, null, false);
                 case IdeaPreview.Deploying deploying ->
                         response(idea, deploying.url().value(), false);
                 case IdeaPreview.Ready ready -> response(idea, ready.url().value(), true);

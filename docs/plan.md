@@ -818,8 +818,9 @@ see; the generated types showed three such fields (`expect`, `selector`, `deploy
 
 **Done when**
 
-- [ ] A null dereference in main code and a `switch` without a `case` for a new enum value each
-  fail `./gradlew build`, shown by the negative compile test and by a throwaway pull request
+- [x] A null where none is declared and a `switch` without a `case` for an enum value each fail
+  `./gradlew build`, shown by the negative compile test and in CI by a pull request (PR #42,
+  throwaway, closed)
 - [x] A changed API type that the frontend uses fails the frontend compile until `api.d.ts` is
   regenerated
 - [x] A class with a collection and another field fails the reflection test (slice 1 on)
