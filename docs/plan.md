@@ -715,7 +715,8 @@ agent can fix it by itself.
   marked `@Nullable` may be `null` (a customizer of the test, so what NullAway knows reaches the
   frontend). Where Java has an enum, the response type is a union of its values. A sealed type
   stays in the domain; the web layer maps it to the plain shape the frontend reads. The frontend
-  types come from the response records of the web layer, not from the domain.
+  types come from the response records of the web layer, not from the domain. The generated file
+  is left out of the frontend smell scan (nobody writes it, so no smell can be fixed in it).
 - Two rules of object calisthenics guide the refactoring and are checked mechanically (below):
   wrap all primitives and strings that carry domain meaning (`NoteText`, `NoteId`, issue and pull
   request numbers, a state enum instead of the string `"open"`), and first-class collections (a

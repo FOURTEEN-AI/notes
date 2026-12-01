@@ -1,8 +1,6 @@
 package de.fourteen.notes.infrastructure;
 
 import de.fourteen.notes.domain.ActiveRuns;
-import de.fourteen.notes.domain.Branch;
-import de.fourteen.notes.domain.CheckState;
 import de.fourteen.notes.domain.Checks;
 import de.fourteen.notes.domain.Comment;
 import de.fourteen.notes.domain.CommentBody;
@@ -14,12 +12,8 @@ import de.fourteen.notes.domain.IdeaTitle;
 import de.fourteen.notes.domain.Issue;
 import de.fourteen.notes.domain.IssueNumber;
 import de.fourteen.notes.domain.PullRequest;
-import de.fourteen.notes.domain.PullRequestBody;
 import de.fourteen.notes.domain.PullRequestNumber;
-import de.fourteen.notes.domain.PullRequestState;
-import de.fourteen.notes.domain.PullRequestTitle;
 import de.fourteen.notes.domain.ThreadNumber;
-import de.fourteen.notes.domain.Url;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -73,44 +67,30 @@ class GitHubClient implements GitHub {
                                                 "labels", List.of("refine")))
                                 .retrieve()
                                 .body(JsonNode.class));
-        return toIssue(issue);
+        return GitHubJson.toIssue(issue);
     }
 
     @Override
     public List<Issue> openIdeaIssues() {
-        JsonNode items =
-                call(() ->
-                        rest.get()
-                                .uri("/issues?state=open&per_page=100")
-                                .retrieve()
-                                .body(JsonNode.class));
-        return items.values().stream()
+        return get("/issues?state=open&per_page=100").values().stream()
                 // The issues endpoint lists pull requests too.
                 .filter(item -> !item.has("pull_request"))
-                .filter(item -> hasLabel(item, "refine") || hasLabel(item, "agent"))
-                .map(GitHubClient::toIssue)
+                .filter(item ->
+                        GitHubJson.hasLabel(item, "refine") || GitHubJson.hasLabel(item, "agent"))
+                .map(GitHubJson::toIssue)
                 .toList();
     }
 
     @Override
     public List<PullRequest> openPullRequests() {
-        JsonNode items =
-                call(() ->
-                        rest.get()
-                                .uri("/pulls?state=open&per_page=100")
-                                .retrieve()
-                                .body(JsonNode.class));
-        return items.values().stream().map(GitHubClient::toPullRequest).toList();
+        return get("/pulls?state=open&per_page=100").values().stream()
+                .map(GitHubJson::toPullRequest)
+                .toList();
     }
 
     @Override
     public PullRequest pullRequest(PullRequestNumber number) {
-        return toPullRequest(
-                call(() ->
-                        rest.get()
-                                .uri("/pulls/{number}", number.value())
-                                .retrieve()
-                                .body(JsonNode.class)));
+        return GitHubJson.toPullRequest(get("/pulls/{number}", number.value()));
     }
 
     @Override
@@ -125,24 +105,13 @@ class GitHubClient implements GitHub {
 
     @Override
     public List<Comment> comments(ThreadNumber number) {
-        JsonNode items =
-                call(() ->
-                        rest.get()
-                                .uri("/issues/{number}/comments?per_page=100", number.value())
-                                .retrieve()
-                                .body(JsonNode.class));
-        return items.values().stream()
+        return get("/issues/{number}/comments?per_page=100", number.value()).values().stream()
                 .map(item -> new Comment(new CommentBody(item.path("body").asString(""))))
                 .toList();
     }
 
     private ActiveRuns activeRuns(String workflow, Pattern runName) {
-        JsonNode runs =
-                call(() ->
-                        rest.get()
-                                .uri("/actions/workflows/{workflow}/runs?per_page=30", workflow)
-                                .retrieve()
-                                .body(JsonNode.class));
+        JsonNode runs = get("/actions/workflows/{workflow}/runs?per_page=30", workflow);
         Set<ThreadNumber> numbers = new HashSet<>();
         for (JsonNode run : runs.get("workflow_runs").values()) {
             Matcher matcher = runName.matcher(run.path("display_title").asString(""));
@@ -155,17 +124,7 @@ class GitHubClient implements GitHub {
 
     @Override
     public Checks checks(CommitSha sha) {
-        JsonNode runs =
-                call(() ->
-                        rest.get()
-                                .uri("/commits/{sha}/check-runs?per_page=100", sha.value())
-                                .retrieve()
-                                .body(JsonNode.class));
-        return new Checks(
-                checkState(runs, "build"),
-                checkState(runs, "review"),
-                checkState(runs, "acceptance"),
-                checkState(runs, "preview"));
+        return GitHubJson.toChecks(get("/commits/{sha}/check-runs?per_page=100", sha.value()));
     }
 
     @Override
@@ -203,59 +162,8 @@ class GitHubClient implements GitHub {
                         .toBodilessEntity());
     }
 
-    private static CheckState checkState(JsonNode runs, String name) {
-        // A check can run more than once on a commit (re-runs); the highest id is the latest.
-        return runs.get("check_runs").values().stream()
-                .filter(run -> name.equals(run.path("name").asString()))
-                .max((a, b) -> Long.compare(a.get("id").asLong(), b.get("id").asLong()))
-                .map(run -> {
-                    if (!"completed".equals(run.path("status").asString())) {
-                        return CheckState.PENDING;
-                    }
-                    return "success".equals(run.path("conclusion").asString())
-                            ? CheckState.SUCCESS
-                            : CheckState.FAILURE;
-                })
-                .orElse(CheckState.PENDING);
-    }
-
-    private static boolean hasLabel(JsonNode issue, String name) {
-        return issue.path("labels").values().stream()
-                .anyMatch(label -> name.equals(label.path("name").asString()));
-    }
-
-    private static Issue toIssue(JsonNode issue) {
-        return new Issue(
-                new IssueNumber(issue.get("number").asInt()),
-                new IdeaTitle(issue.get("title").asString()),
-                // An empty description is null.
-                new IdeaDescription(
-                        issue.path("body").isString() ? issue.get("body").asString() : ""),
-                hasLabel(issue, "refine"));
-    }
-
-    private static PullRequest toPullRequest(JsonNode pr) {
-        return new PullRequest(
-                new PullRequestNumber(pr.get("number").asInt()),
-                new PullRequestTitle(pr.get("title").asString()),
-                // An empty description is null.
-                new PullRequestBody(pr.path("body").isString() ? pr.get("body").asString() : ""),
-                new Url(pr.get("html_url").asString()),
-                new Branch(pr.get("head").get("ref").asString()),
-                new CommitSha(pr.get("head").get("sha").asString()),
-                state(pr));
-    }
-
-    private static PullRequestState state(JsonNode pr) {
-        if (pr.path("merged").asBoolean(false)) {
-            return PullRequestState.MERGED;
-        }
-        String state = pr.get("state").asString();
-        return switch (state) {
-            case "open" -> PullRequestState.OPEN;
-            case "closed" -> PullRequestState.CLOSED;
-            default -> throw new IllegalStateException("unknown pull request state: " + state);
-        };
+    private JsonNode get(String uri, Object... variables) {
+        return call(() -> rest.get().uri(uri, variables).retrieve().body(JsonNode.class));
     }
 
     private <T> T call(Supplier<T> request) {
@@ -265,16 +173,20 @@ class GitHubClient implements GitHub {
         try {
             return request.get();
         } catch (RestClientResponseException e) {
-            // 405: not mergeable, 409: the head changed. Both mean "look again".
-            if (e.getStatusCode().value() == 405 || e.getStatusCode().value() == 409) {
-                throw new DomainException(DomainException.Kind.CONFLICT, "GitHub refused");
-            }
-            throw new DomainException(
-                    DomainException.Kind.UPSTREAM_FAILED, "GitHub request failed");
+            throw failure(e.getStatusCode().value());
         } catch (RestClientException e) {
-            // Never pass GitHub's response on: it is not meant for the browser.
-            throw new DomainException(
-                    DomainException.Kind.UPSTREAM_FAILED, "GitHub request failed");
+            throw failure(0);
         }
+    }
+
+    /**
+     * 405: not mergeable, 409: the head changed. Both mean "look again". Anything else is not
+     * passed on: GitHub's response is not meant for the browser.
+     */
+    private static DomainException failure(int status) {
+        if (status == 405 || status == 409) {
+            return new DomainException(DomainException.Kind.CONFLICT, "GitHub refused");
+        }
+        return new DomainException(DomainException.Kind.UPSTREAM_FAILED, "GitHub request failed");
     }
 }

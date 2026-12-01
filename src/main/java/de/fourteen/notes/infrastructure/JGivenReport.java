@@ -59,55 +59,66 @@ class JGivenReport implements ScenarioReport {
 
     // Without a report (tests, bootTestRun) there is nothing to show.
     private List<Scenario> scenarios() {
-        List<Scenario> scenarios = new ArrayList<>();
         try {
+            List<Scenario> scenarios = new ArrayList<>();
             for (Resource file : new PathMatchingResourcePatternResolver().getResources(location)) {
-                String data =
-                        new String(file.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-                Matcher zipped = ZIPPED.matcher(data);
-                while (zipped.find()) {
-                    try (InputStream in =
-                            new GZIPInputStream(
-                                    new ByteArrayInputStream(
-                                            Base64.getDecoder().decode(zipped.group(1))))) {
-                        for (JsonNode test : json.readTree(in).path("scenarios")) {
-                            for (JsonNode scenario : test.path("scenarios")) {
-                                scenarios.add(toScenario(scenario));
-                            }
-                        }
-                    }
-                }
+                scenarios.addAll(scenariosIn(file));
             }
+            return scenarios;
         } catch (IOException e) {
             throw new DomainException(
                     DomainException.Kind.UPSTREAM_FAILED, "the acceptance report is unreadable");
         }
+    }
+
+    /** A data file holds one or more zipped blocks of scenarios. */
+    private List<Scenario> scenariosIn(Resource file) throws IOException {
+        String data = new String(file.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        List<Scenario> scenarios = new ArrayList<>();
+        Matcher zipped = ZIPPED.matcher(data);
+        while (zipped.find()) {
+            scenarios.addAll(unzipped(zipped.group(1)));
+        }
         return scenarios;
+    }
+
+    private List<Scenario> unzipped(String base64) throws IOException {
+        try (InputStream in =
+                new GZIPInputStream(new ByteArrayInputStream(Base64.getDecoder().decode(base64)))) {
+            List<Scenario> scenarios = new ArrayList<>();
+            for (JsonNode test : json.readTree(in).path("scenarios")) {
+                for (JsonNode scenario : test.path("scenarios")) {
+                    scenarios.add(toScenario(scenario));
+                }
+            }
+            return scenarios;
+        }
     }
 
     private static Scenario toScenario(JsonNode scenario) {
         List<Step> steps = new ArrayList<>();
         for (JsonNode step : scenario.path("scenarioCases").path(0).path("steps")) {
-            if (step.path("depth").asInt() != 0) {
-                continue;
+            if (step.path("depth").asInt() == 0) {
+                steps.add(toStep(step.path("words")));
             }
-            JsonNode words = step.path("words");
-            StringBuilder line =
-                    new StringBuilder(
-                            KEYWORDS.getOrDefault(
-                                    words.path(0)
-                                            .path("value")
-                                            .asString("")
-                                            .toLowerCase(Locale.ROOT),
-                                    words.path(0).path("value").asString("")));
-            for (int i = 1; i < words.size(); i++) {
-                String value = words.get(i).path("value").asString("");
-                line.append(' ')
-                        .append(words.get(i).has("argumentInfo") ? "\"" + value + "\"" : value);
-            }
-            steps.add(new Step(line.toString()));
         }
         return new Scenario(
                 new ScenarioTitle(scenario.path("description").asString("")), new Steps(steps));
+    }
+
+    /** The keyword in German, then the words; an argument is quoted. */
+    private static Step toStep(JsonNode words) {
+        String keyword = words.path(0).path("value").asString("");
+        StringBuilder line =
+                new StringBuilder(KEYWORDS.getOrDefault(keyword.toLowerCase(Locale.ROOT), keyword));
+        for (int i = 1; i < words.size(); i++) {
+            line.append(' ').append(word(words.get(i)));
+        }
+        return new Step(line.toString());
+    }
+
+    private static String word(JsonNode word) {
+        String value = word.path("value").asString("");
+        return word.has("argumentInfo") ? "\"" + value + "\"" : value;
     }
 }

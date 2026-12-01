@@ -5,6 +5,7 @@ import de.fourteen.notes.domain.AcceptanceCriteria;
 import de.fourteen.notes.domain.CheckState;
 import de.fourteen.notes.domain.Checks;
 import de.fourteen.notes.domain.CommentBody;
+import de.fourteen.notes.domain.CommitSha;
 import de.fourteen.notes.domain.CssSelector;
 import de.fourteen.notes.domain.DemoStep;
 import de.fourteen.notes.domain.DemoText;
@@ -12,6 +13,7 @@ import de.fourteen.notes.domain.DomainException;
 import de.fourteen.notes.domain.Gherkin;
 import de.fourteen.notes.domain.GitHub;
 import de.fourteen.notes.domain.IssueNumber;
+import de.fourteen.notes.domain.PreviewApp;
 import de.fourteen.notes.domain.PullRequest;
 import de.fourteen.notes.domain.PullRequestNumber;
 import de.fourteen.notes.domain.PullRequestState;
@@ -21,7 +23,6 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
@@ -66,22 +67,16 @@ public class PreviewService {
 
     private final GitHub github;
     private final JsonMapper json;
-    private final Integer pullRequest;
-    private final @Nullable String deployedSha;
+    private final PreviewApp app;
 
-    PreviewService(
-            GitHub github,
-            JsonMapper json,
-            @Value("${pull-request:#{null}}") Integer pullRequest,
-            @Value("${pull-request-sha:#{null}}") @Nullable String deployedSha) {
+    PreviewService(GitHub github, JsonMapper json, PreviewApp app) {
         this.github = github;
         this.json = json;
-        this.pullRequest = pullRequest;
-        this.deployedSha = deployedSha;
+        this.app = app;
     }
 
     public boolean isPreview() {
-        return pullRequest != null;
+        return app.isPreview();
     }
 
     public Preview get() {
@@ -92,7 +87,7 @@ public class PreviewService {
                 pr.number().value(),
                 pr.title().value(),
                 pr.state(),
-                deployedSha,
+                deployedSha(),
                 checks.build(),
                 checks.review(),
                 checks.acceptance(),
@@ -150,9 +145,15 @@ public class PreviewService {
     }
 
     private PullRequestNumber number() {
-        if (pullRequest == null) {
+        PullRequestNumber number = app.pullRequest();
+        if (number == null) {
             throw new DomainException(DomainException.Kind.NOT_FOUND, "not a preview app");
         }
-        return new PullRequestNumber(pullRequest);
+        return number;
+    }
+
+    private @Nullable String deployedSha() {
+        CommitSha commit = app.deployedCommit();
+        return commit == null ? null : commit.value();
     }
 }

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The acceptance criteria of an idea: the Gherkin block the refine agent proposes and the human
@@ -57,27 +58,40 @@ public final class AcceptanceCriteria {
      */
     public static List<ScenarioTitle> oldTitles(Gherkin gherkin) {
         List<ScenarioTitle> titles = new ArrayList<>();
-        String replaced = null;
-        boolean removed = false;
+        Tags tags = new Tags();
         for (String raw : gherkin.value().lines().toList()) {
             String line = raw.strip();
-            Matcher replaces = REPLACES.matcher(line);
-            if (replaces.find()) {
-                replaced = replaces.group(1);
-            }
-            removed |= line.startsWith("@") && line.contains("@entfällt");
+            tags.read(line);
             Matcher header = SCENARIO.matcher(line);
             if (header.find()) {
-                if (replaced != null) {
-                    titles.add(new ScenarioTitle(replaced));
-                } else if (removed) {
-                    titles.add(new ScenarioTitle(header.group(1).strip()));
-                }
-                replaced = null;
-                removed = false;
+                tags.oldTitle(new ScenarioTitle(header.group(1).strip())).ifPresent(titles::add);
+                tags = new Tags();
             }
         }
         return titles;
+    }
+
+    /** The tags above one scenario: the old scenario it replaces, and whether it is removed. */
+    private static final class Tags {
+
+        private @Nullable ScenarioTitle replaced;
+        private boolean removed;
+
+        void read(String line) {
+            Matcher replaces = REPLACES.matcher(line);
+            if (replaces.find()) {
+                replaced = new ScenarioTitle(replaces.group(1));
+            }
+            removed |= line.startsWith("@") && line.contains("@entfällt");
+        }
+
+        /** The old title the scenario stands for: the one it replaces, or its own if removed. */
+        Optional<ScenarioTitle> oldTitle(ScenarioTitle own) {
+            if (replaced != null) {
+                return Optional.of(replaced);
+            }
+            return removed ? Optional.of(own) : Optional.empty();
+        }
     }
 
     public static CommentBody toComment(Gherkin gherkin) {

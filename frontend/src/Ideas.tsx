@@ -1,63 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import type { components } from './api';
-
-// The types of the API come from the backend (frontend/src/api.d.ts, .github/api-types.sh).
-type Schemas = components['schemas'];
-type Idea = Schemas['IdeaResponse'];
-type Status = Idea['status'];
-type Message = Schemas['ChatMessageResponse'];
-type Scenario = Schemas['ScenarioResponse'];
-
-const statusLabels: Record<Status, string> = {
-  REFINING: 'Refine-Agent arbeitet',
-  WAITING_FOR_ANSWER: 'Rückfrage an dich',
-  AGENT_WORKING: 'Agent arbeitet',
-  REVIEW_RUNNING: 'Review läuft',
-  READY_FOR_DEMO: 'Bereit für die Demo',
-  WAITING_FOR_HUMAN: 'Wartet auf dich',
-};
-
-// One input at the bottom of a chat: Enter sends, Shift+Enter adds a line. The text stays if
-// sending fails.
-function MessageForm({
-  placeholder,
-  onSend,
-}: {
-  placeholder: string;
-  onSend: (text: string) => Promise<boolean>;
-}) {
-  const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    const trimmed = text.trim();
-    if (busy || trimmed === '') return;
-    setBusy(true);
-    if (await onSend(trimmed)) setText('');
-    setBusy(false);
-  }
-
-  return (
-    <form className="chat-form" onSubmit={submit}>
-      <textarea
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter' && !event.shiftKey) {
-            event.preventDefault();
-            event.currentTarget.form?.requestSubmit();
-          }
-        }}
-        placeholder={placeholder}
-        rows={2}
-      />
-      <button type="submit" disabled={busy || text.trim() === ''}>
-        Senden
-      </button>
-    </form>
-  );
-}
+import { useEffect, useRef, useState } from 'react';
+import { IdeaChat } from './IdeaChat';
+import { IdeaList } from './IdeaList';
+import type { Idea, Message, Scenario } from './ideaTypes';
 
 // Each idea is a GitHub issue with the label `refine` or `agent`. Hidden when GitHub is not configured (503)
 // and in a preview app (/api/preview answers there): ideas are submitted in production only.
@@ -226,93 +170,19 @@ export function Ideas() {
           </button>
         </div>
         {current ? (
-          <>
-            <h2 className="idea-title">
-              #{current.number} {current.title}
-            </h2>
-            <p className="idea-status">
-              <span className={`status ${current.status.toLowerCase()}`}>
-                {statusLabels[current.status]}
-              </span>
-              {current.previewUrl && !current.previewReady && (
-                <span className="status"> · Preview wird vorbereitet</span>
-              )}
-            </p>
-            <ul className="chat" ref={chat}>
-              <li>
-                <p className="bubble me">{current.description || current.title}</p>
-              </li>
-              {messages.map((message, index) => (
-                <li key={index}>
-                  <p className={`bubble ${message.author.toLowerCase()}`}>{message.text}</p>
-                </li>
-              ))}
-              {current.previewUrl && current.previewReady && (
-                <li>
-                  <p className="bubble agent">
-                    Die Preview ist bereit:{' '}
-                    <a href={current.previewUrl} target="_blank" rel="noreferrer">
-                      {current.previewUrl}
-                    </a>
-                  </p>
-                </li>
-              )}
-            </ul>
-            {previous.length > 0 && (
-              <details className="previous" open>
-                <summary>Bisher (aus dem Report von main)</summary>
-                {previous.map((scenario) => (
-                  <section key={scenario.title}>
-                    <h3>{scenario.title}</h3>
-                    <ul>
-                      {scenario.steps.map((step, index) => (
-                        <li key={index}>{step}</li>
-                      ))}
-                    </ul>
-                  </section>
-                ))}
-              </details>
-            )}
-            {error && <p className="error">{error}</p>}
-            {current.status === 'WAITING_FOR_ANSWER' &&
-              messages.at(-1)?.author === 'AGENT' &&
-              messages.at(-1)?.text.includes('```gherkin') && (
-                <button
-                  type="button"
-                  className="approve"
-                  onClick={() =>
-                    approve().catch(() => setError('Idee konnte nicht freigegeben werden.'))
-                  }
-                >
-                  Freigeben
-                </button>
-              )}
-            {(current.status === 'REFINING' || current.status === 'WAITING_FOR_ANSWER') && (
-              <MessageForm placeholder="Antworte dem Refine-Agent …" onSend={reply} />
-            )}
-          </>
+          <IdeaChat
+            idea={current}
+            messages={messages}
+            previous={previous}
+            error={error}
+            chat={chat}
+            onApprove={() =>
+              approve().catch(() => setError('Idee konnte nicht freigegeben werden.'))
+            }
+            onReply={reply}
+          />
         ) : (
-          <>
-            <p className="hint">
-              Schreib deine Idee als Nachricht: Sie wird ein Issue, ein Agent setzt sie um.
-            </p>
-            <ul className="idea-list">
-              {(ideas ?? []).map((idea) => (
-                <li key={idea.number}>
-                  <button type="button" onClick={() => setSelected(idea.number)}>
-                    <span>
-                      #{idea.number} {idea.title}
-                    </span>
-                    <span className={`status ${idea.status.toLowerCase()}`}>
-                      {statusLabels[idea.status]}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {error && <p className="error">{error}</p>}
-            <MessageForm placeholder="Neue Idee …" onSend={submit} />
-          </>
+          <IdeaList ideas={ideas ?? []} error={error} onSelect={setSelected} onSubmit={submit} />
         )}
       </dialog>
     </>

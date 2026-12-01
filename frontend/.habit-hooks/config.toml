@@ -3,6 +3,10 @@
 # jscpd needs a package of its own, which nothing else in the project uses.
 plugins = ["typescript", "generic"]
 
+# src/api.d.ts is generated from the API (.github/api-types.sh): nobody writes it, so no smell of
+# it can be fixed. Everything else is the default of the typescript plugin.
+files = ["**/*.ts", "**/*.tsx", "!**/node_modules/**", "!src/api.d.ts"]
+
 [sensors.comment]
 disabled = true
 
