@@ -312,13 +312,13 @@ the annotation `@Manuell("<reason>")`, `report.mjs` reads status and reason from
 - [x] The refine agent proposes scenarios, and only the button "Freigeben" releases the idea
 - [x] `acceptance` fails a test that does not implement its step (Haiku's finding with reason, PR
   #14 and #19, fixed in the next round)
-- [ ] `acceptance` fails a test removed outside the delta (only `check.test.mjs` so far)
+- [x] `acceptance` fails a test removed outside the delta (throwaway PR #44, round 1)
 - [x] Phase 2 starts only after a green `acceptance` and cannot change the checked tests (PR #14:
   `## Acceptance checked <sha>` first, then a phase 2 that changed the tests failed rounds 2 and 3)
 - [x] The notes' behaviour has scenarios and tests, and the report is served in production
 - [x] A `@manuell` scenario is pending in the report (the two of issue #13 and #18, `acceptance`
   green)
-- [ ] `acceptance` fails a test that is pending without approval (only `check.test.mjs` so far)
+- [x] `acceptance` fails a test that is pending without approval (throwaway PR #44, round 1)
 - [x] The current process is described apart from the history of steps
 - [ ] An agent issue went from approved scenarios to production, with at least one finding of
   `acceptance` on the way
