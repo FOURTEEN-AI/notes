@@ -3,6 +3,8 @@
 # whether everything that goes into the commit is its own work (parallel sessions share a checkout
 # or leave files behind). A git hook cannot ask the session, so this one denies the first attempt
 # with the file list; the session checks, unstages foreign files and retries with OWN_WORK_CHECKED=1.
+# Only for local sessions: the agents of GitHub Actions load this file too and have no one to ask.
+[ -n "${CI:-}" ] && exit 0
 command=$(jq -r '.tool_input.command // ""')
 if ! grep -Eq '(^|[;&|(]|&&)[[:space:]]*(GIT_[A-Z_]+=[^[:space:]]+[[:space:]]+)*git([[:space:]]+-[^[:space:]]+)*[[:space:]]+commit' <<< "$command" \
   || grep -q 'OWN_WORK_CHECKED=1' <<< "$command"; then

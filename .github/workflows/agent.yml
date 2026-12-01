@@ -151,6 +151,8 @@ jobs:
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # The result of a run is "success" even if tool calls were denied; the log shows which.
+          show_full_output: true
           claude_args: >-
             --model claude-sonnet-5-5
             --max-turns 60
@@ -188,11 +190,30 @@ jobs:
               request exists, open it with `gh pr create`. The description says what is planned, contains the demo tour
               (see "Demo tour" in CLAUDE.md), and ends with "Closes #${{ github.event.issue.number }}".
             - Do not touch anything under `.github/`.
+      # The action ends green when the agent stopped early (denied tool calls, no push), and the idea
+      # would show "Wartet auf dich" with no red run. No branch with an open pull request is a failure.
+      - name: Check that phase 1 produced a pull request
+        if: github.event_name == 'issues'
+        run: |
+          branch="agent/issue-$ISSUE"
+          if ! git ls-remote --exit-code --heads origin "$branch" > /dev/null; then
+            echo "::error::The agent pushed no branch $branch"
+            exit 1
+          fi
+          if [ -z "$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')" ]; then
+            echo "::error::The agent opened no pull request for $branch"
+            exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
       - name: Fix the review, acceptance or smell findings
         if: github.event_name == 'workflow_dispatch' && inputs.conflict != 'true' && inputs.dependency != 'true'
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # The result of a run is "success" even if tool calls were denied; the log shows which.
+          show_full_output: true
           allowed_bots: github-actions
           claude_args: >-
             --model claude-sonnet-5-5
@@ -245,6 +266,8 @@ jobs:
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # The result of a run is "success" even if tool calls were denied; the log shows which.
+          show_full_output: true
           allowed_bots: github-actions
           claude_args: >-
             --model claude-sonnet-5-5
@@ -276,6 +299,8 @@ jobs:
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # The result of a run is "success" even if tool calls were denied; the log shows which.
+          show_full_output: true
           allowed_bots: github-actions
           claude_args: >-
             --model claude-sonnet-5-5
@@ -307,6 +332,8 @@ jobs:
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # The result of a run is "success" even if tool calls were denied; the log shows which.
+          show_full_output: true
           # The pull request is by the Claude app, which the action does not count as a writer,
           # so by default it denies running the build. The comment is from a writer (job `if`)
           # and the branch is the agent's own (step above).
