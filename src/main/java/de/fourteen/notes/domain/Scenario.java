@@ -1,6 +1,4 @@
 package de.fourteen.notes.domain;
 
-import java.util.List;
-
-/** A scenario of the acceptance report: its title and its steps as Gherkin lines. */
-public record Scenario(String title, List<String> steps) {}
+/** A scenario of the acceptance tests: its title and its steps, each as the report words it. */
+public record Scenario(String title, Steps steps) {}

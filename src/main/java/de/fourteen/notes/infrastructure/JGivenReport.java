@@ -3,6 +3,7 @@ package de.fourteen.notes.infrastructure;
 import de.fourteen.notes.domain.DomainException;
 import de.fourteen.notes.domain.Scenario;
 import de.fourteen.notes.domain.ScenarioReport;
+import de.fourteen.notes.domain.Steps;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -104,6 +105,6 @@ class JGivenReport implements ScenarioReport {
             }
             steps.add(line.toString());
         }
-        return new Scenario(scenario.path("description").asString(""), steps);
+        return new Scenario(scenario.path("description").asString(""), new Steps(steps));
     }
 }

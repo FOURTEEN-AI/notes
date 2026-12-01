@@ -23,6 +23,14 @@ class IdeaController {
 
     record NewMessage(String text) {}
 
+    /** The steps as a plain list, as the idea chat shows them. */
+    record ScenarioResponse(String title, List<String> steps) {
+
+        static ScenarioResponse of(Scenario scenario) {
+            return new ScenarioResponse(scenario.title(), scenario.steps().values());
+        }
+    }
+
     private final IdeaService ideas;
 
     IdeaController(IdeaService ideas) {
@@ -47,8 +55,8 @@ class IdeaController {
     }
 
     @GetMapping("/{number}/previous-scenarios")
-    List<Scenario> previousScenarios(@PathVariable int number) {
-        return ideas.previousScenarios(number);
+    List<ScenarioResponse> previousScenarios(@PathVariable int number) {
+        return ideas.previousScenarios(number).stream().map(ScenarioResponse::of).toList();
     }
 
     @PostMapping(value = "/{number}/messages", consumes = MediaType.APPLICATION_JSON_VALUE)

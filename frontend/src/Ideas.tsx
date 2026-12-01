@@ -6,7 +6,7 @@ type Schemas = components['schemas'];
 type Idea = Schemas['Idea'];
 type Status = Idea['status'];
 type Message = Schemas['ChatMessage'];
-type Scenario = Schemas['Scenario'];
+type Scenario = Schemas['ScenarioResponse'];
 
 const statusLabels: Record<Status, string> = {
   REFINING: 'Refine-Agent arbeitet',

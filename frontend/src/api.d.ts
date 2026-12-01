@@ -215,7 +215,7 @@ export interface components {
       issue: number | null;
       proposal: string | null;
     };
-    Scenario: {
+    ScenarioResponse: {
       title: string;
       steps: string[];
     };
@@ -461,7 +461,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          '*/*': components['schemas']['Scenario'][];
+          '*/*': components['schemas']['ScenarioResponse'][];
         };
       };
     };
