@@ -970,10 +970,96 @@ deliberate one.
 - [ ] The existing workflows pass, every skip has a reason
 - [ ] `process.md` and `CLAUDE.md` describe where the check runs
 
+## Step 17: an LLM reviews every pull request for security weaknesses
+
+**Result:** a pull request with a weakness that no pattern scanner (Trivy, gitleaks, Checkov,
+PMD, ESLint) can see, such as an agent that acts on untrusted text, a workflow that runs code of
+the pull request with a secret, or a missing authorization check, fails a check `security`. Each
+finding names file and line, the path from the entry point to the effect, and the fix, so that the
+coding agent can fix it without asking.
+
+**Scope**
+
+- A job `security` in `review.yml`, next to `smells`, with a read-only token and no secret
+  (like `smells`, it reads code of the pull request). It runs the Claude Code action with its own
+  prompt and fresh context, before `review` starts, and on an agent branch after phase 2. Dependabot's
+  own runs skip it (no secret). It needs the same `CLAUDE_CODE_OAUTH_TOKEN` as `review`, so the
+  token goes to a job that reads files of the pull request; the tools of the job are limited to
+  `Read`, `Glob`, `Grep`, `Write` and `git`/`gh pr` reads, as in `review`.
+- The prompt and its context come from `main`, in `.github/security/`, not from the pull
+  request:
+  - `threat-model.md`: what this project trusts and what not, taken from the risks of steps 3, 4,
+    7, 8, 9 and 10: the preview apps run unreviewed code and hold a token, the idea and the chat
+    are untrusted text for an agent that can edit labels, the Fly org token and the IONOS key live
+    in `infra.yml`, `agent.yml` and `review.yml` run with secrets over a pull request.
+  - `attack-classes.md`: a short list of the classes that apply here, from the
+    [security-audit skill of Cloudflare](https://github.com/cloudflare/security-audit-skill)
+    (MIT): indirect prompt injection, excessive agency and confused deputy, tool-argument
+    injection, insecure output rendering (`AI-AND-LLM.md`); untrusted code in a privileged
+    workflow, workflow expression injection, cache and artifact trust mixing, automation identity
+    overreach (`SUPPLY-CHAIN-AND-RELEASE.md`); secrets and runtime configuration
+    (`CLOUD-AND-DEPLOYMENT.md`); authentication and authorization (`WEB-PROTOCOL-AND-AUTH.md`).
+    The text is written for this repository, not copied; the source is named in a comment.
+  - `known-controls.md`: what the other checks already enforce, so that the review does not
+    report it again.
+- The method is the one of the skill, scaled down: one pass over the files of the pull request
+  and the code around them; every candidate is traced from a lower-trust entry point to the
+  effect; then the job tries to disprove each candidate (a control on the path, no impact, an
+  impossible precondition) before it reports it. Three verdicts: `confirmed` (complete trace and
+  the effect), `needs_validation` (one exact open fact, no severity) and `rejected`. Only
+  `confirmed` fails the check. A missing second layer of defence is a hardening note, not a
+  finding. Severity is likelihood times impact.
+- The job writes `## Security round <n>` with the confirmed findings (file and line, trace, effect,
+  fix) as a comment. On an agent branch it starts the coding agent, at most 3 rounds, then the
+  pull request waits for the human, as the smell check does. `needs_validation` and `rejected`
+  go into the step summary, not into the comment.
+- No sandbox, no coverage ledger, no JSON schema, no sub-agents: the job reads source and runs
+  no code of the pull request. Everything it needs from the skill fits in the three files above.
+- `.github/security/` and the prompt are files an agent can edit, so the review agent's
+  instructions fail a pull request that shortens or loosens them without a reason.
+- Test: a fixture pull request with a planted weakness (a workflow that passes an issue title into
+  a shell command with a secret in the environment) and a clean one. The expected result is
+  checked against the verdict file by a script, `.github/security.test.sh`, in `build`, without
+  the model: it tests the parts around it (reading the verdict, the round counter, the skip for
+  Dependabot). The model itself is exercised in the throwaway pull request below.
+
+**Process:** built in a local session and committed directly to `main`, including the workflow
+change. [process.md](process.md) and `CLAUDE.md` are updated.
+
+**Not in this step:** the full multi-agent audit of the skill (see the candidates), a sandbox for
+target code, running the job locally or in `.githooks/pre-commit` (it costs subscription limit and
+time on every commit), a required check (the first runs show how many false positives it gives),
+findings of old code outside the diff.
+
+**Risks:** an LLM misses things and invents things; a false positive costs a round of the coding
+agent, a miss gives false confidence, so the check starts as not required and is made required
+only when its results have been read for a while. The job reads untrusted code and text with a
+model token, so a prompt injection in the diff can aim at the verdict itself: the job has no
+secret but that token, no write permission but the comment, and the verdict is a file the job
+writes, so an injected "PASS" is possible. This is why the check is not the only gate: the review
+agent and the human stay. The rounds use up subscription limit, hence the limit of 3. The prompt
+and the attack classes age; the skill is an external source and is read again when a step touches
+security.
+
+**Done when**
+
+- [ ] A workflow of a pull request with a known script injection fails `security` with file, line
+  and fix (throwaway)
+- [ ] A clean pull request passes, and a hardening note does not fail it
+- [ ] On an agent branch the coding agent receives `## Security round <n>`, at most 3 rounds
+- [ ] `needs_validation` and `rejected` appear in the summary only
+- [ ] Dependabot's own runs skip the job
+- [ ] `.github/security.test.sh` passes in `build`
+- [ ] `process.md` and `CLAUDE.md` describe where the check runs and that it is not required yet
+
 ## Candidates for later steps
 
 Not planned, only to keep ideas. The order is decided when a step is done.
 
+- The full audit of the [security-audit skill of Cloudflare](https://github.com/cloudflare/security-audit-skill)
+  (MIT) as an occasional manual run on `main`, in a sandbox, outside CI: reconnaissance, coverage
+  ledger, hunters, independent verifiers. Worth it before a release or after a big change of the
+  trust boundaries; one run finds about half of what repeated runs find.
 - Strengthen the harness: what the agents need to work more reliably (feedback such as checks
   and tests, instructions, guardrails, observability), based on what the run with issue #1 shows.
 - Edit notes.
