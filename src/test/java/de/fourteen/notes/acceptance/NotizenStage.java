@@ -106,6 +106,7 @@ public class NotizenStage extends Stage<NotizenStage> {
         return speichere("a".repeat(zeichen));
     }
 
+    @As("ich eine Notiz mit 275 Zeichen und 6 Zeilenumbrüchen speichere")
     public NotizenStage ich_eine_Notiz_mit_275_Zeichen_und_6_Zeilenumbruechen_speichere() {
         return speichere("a".repeat(275) + "\n".repeat(6));
     }
@@ -119,13 +120,13 @@ public class NotizenStage extends Stage<NotizenStage> {
         return self();
     }
 
-    public NotizenStage die_Liste_zeigt_die_Notiz() {
+    public NotizenStage zeigt_die_Liste_die_Notiz() {
         assertThat(fehler).isNull();
         assertThat(notizen.list()).extracting(Note::id).containsExactly(zuletztGespeichert.id());
         return self();
     }
 
-    public NotizenStage die_Eingabe_wird_als_zu_lang_abgelehnt() {
+    public NotizenStage wird_die_Eingabe_als_zu_lang_abgelehnt() {
         assertThat(fehler).isNotNull();
         assertThat(fehler.kind()).isEqualTo(DomainException.Kind.INVALID);
         assertThat(fehler.getMessage()).contains("280");
@@ -148,6 +149,7 @@ public class NotizenStage extends Stage<NotizenStage> {
     }
 
     @Pending
+    @As("die Meldung sagt, dass die Notiz zu lang ist")
     public NotizenStage die_Meldung_sagt_dass_die_Notiz_zu_lang_ist() {
         return self();
     }

@@ -65,7 +65,7 @@ class NotizenTest extends ScenarioTest<NotizenStage, NotizenStage, NotizenStage>
     @Description("Eine Notiz mit genau 280 Zeichen wird gespeichert")
     void eine_Notiz_mit_genau_280_Zeichen_wird_gespeichert() {
         when().ich_eine_Notiz_mit_280_Zeichen_speichere();
-        then().die_Liste_zeigt_die_Notiz();
+        then().zeigt_die_Liste_die_Notiz();
     }
 
     @ParameterizedTest
@@ -73,14 +73,14 @@ class NotizenTest extends ScenarioTest<NotizenStage, NotizenStage, NotizenStage>
     @Description("Eine zu lange Notiz wird abgelehnt")
     void eine_zu_lange_Notiz_wird_abgelehnt(int zeichen) {
         when().ich_eine_Notiz_mit_$_Zeichen_speichere(zeichen);
-        then().die_Eingabe_wird_als_zu_lang_abgelehnt().and().die_Liste_ist_leer();
+        then().wird_die_Eingabe_als_zu_lang_abgelehnt().and().die_Liste_ist_leer();
     }
 
     @Test
     @Description("Eine Notiz, die durch Zeilenumbrüche zu lang wird, wird abgelehnt")
     void eine_Notiz_die_durch_Zeilenumbrueche_zu_lang_wird_wird_abgelehnt() {
         when().ich_eine_Notiz_mit_275_Zeichen_und_6_Zeilenumbruechen_speichere();
-        then().die_Eingabe_wird_als_zu_lang_abgelehnt().and().die_Liste_ist_leer();
+        then().wird_die_Eingabe_als_zu_lang_abgelehnt().and().die_Liste_ist_leer();
     }
 
     @Test
