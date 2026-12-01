@@ -97,4 +97,58 @@ public class NotizenStage extends Stage<NotizenStage> {
     public NotizenStage das_Eingabefeld_ist_leer() {
         return self();
     }
+
+    public NotizenStage ich_eine_Notiz_mit_280_Zeichen_speichere() {
+        return ich_eine_Notiz_mit_$_Zeichen_speichere(280);
+    }
+
+    public NotizenStage ich_eine_Notiz_mit_$_Zeichen_speichere(int zeichen) {
+        return speichere("a".repeat(zeichen));
+    }
+
+    public NotizenStage ich_eine_Notiz_mit_275_Zeichen_und_6_Zeilenumbruechen_speichere() {
+        return speichere("a".repeat(275) + "\n".repeat(6));
+    }
+
+    private NotizenStage speichere(String text) {
+        try {
+            zuletztGespeichert = notizen.create(text);
+        } catch (DomainException e) {
+            fehler = e;
+        }
+        return self();
+    }
+
+    public NotizenStage die_Liste_zeigt_die_Notiz() {
+        assertThat(fehler).isNull();
+        assertThat(notizen.list()).extracting(Note::id).containsExactly(zuletztGespeichert.id());
+        return self();
+    }
+
+    public NotizenStage die_Eingabe_wird_als_zu_lang_abgelehnt() {
+        assertThat(fehler).isNotNull();
+        assertThat(fehler.kind()).isEqualTo(DomainException.Kind.INVALID);
+        assertThat(fehler.getMessage()).contains("280");
+        return self();
+    }
+
+    @Pending
+    public NotizenStage ich_12_Zeichen_in_das_Eingabefeld_tippe() {
+        return self();
+    }
+
+    @Pending
+    public NotizenStage ich_281_Zeichen_in_das_Eingabefeld_tippe() {
+        return self();
+    }
+
+    @Pending
+    public NotizenStage steht_unter_dem_Textfeld_$(String text) {
+        return self();
+    }
+
+    @Pending
+    public NotizenStage die_Meldung_sagt_dass_die_Notiz_zu_lang_ist() {
+        return self();
+    }
 }
