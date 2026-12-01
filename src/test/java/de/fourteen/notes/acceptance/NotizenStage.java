@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.tngtech.jgiven.Stage;
 import com.tngtech.jgiven.annotation.As;
-import com.tngtech.jgiven.annotation.Hidden;
 import com.tngtech.jgiven.annotation.Pending;
 import com.tngtech.jgiven.annotation.ProvidedScenarioState;
 import com.tngtech.jgiven.annotation.ScenarioState;
@@ -103,8 +102,7 @@ public class NotizenStage extends Stage<NotizenStage> {
         return ich_eine_Notiz_mit_$_Zeichen_speichere(280);
     }
 
-    @As("ich eine Notiz mit <Zeichen> Zeichen speichere")
-    public NotizenStage ich_eine_Notiz_mit_$_Zeichen_speichere(@Hidden int zeichen) {
+    public NotizenStage ich_eine_Notiz_mit_$_Zeichen_speichere(int zeichen) {
         return speichere("a".repeat(zeichen));
     }
 
