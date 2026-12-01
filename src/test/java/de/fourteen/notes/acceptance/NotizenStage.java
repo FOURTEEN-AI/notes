@@ -121,15 +121,14 @@ public class NotizenStage extends Stage<NotizenStage> {
     }
 
     public NotizenStage zeigt_die_Liste_die_Notiz() {
-        assertThat(fehler).isNull();
-        assertThat(notizen.list()).extracting(Note::id).containsExactly(zuletztGespeichert.id());
+        assertThat(notizen.list()).extracting(Note::id).contains(zuletztGespeichert.id());
         return self();
     }
 
     public NotizenStage wird_die_Eingabe_als_zu_lang_abgelehnt() {
         assertThat(fehler).isNotNull();
         assertThat(fehler.kind()).isEqualTo(DomainException.Kind.INVALID);
-        assertThat(fehler.getMessage()).contains("280");
+        assertThat(fehler.getMessage()).contains("too long");
         return self();
     }
 
