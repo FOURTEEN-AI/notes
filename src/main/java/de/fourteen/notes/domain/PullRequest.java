@@ -4,8 +4,8 @@ import java.util.Optional;
 
 public record PullRequest(
         PullRequestNumber number,
-        String title,
-        String body,
+        PullRequestTitle title,
+        PullRequestBody body,
         Url url,
         Branch branch,
         CommitSha sha,

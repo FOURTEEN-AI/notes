@@ -195,9 +195,9 @@ class GitHubApiTest {
         mvc.perform(get("/api/ideas/19/messages").header(HttpHeaders.AUTHORIZATION, LOGIN))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[0].author").value("me"))
+                .andExpect(jsonPath("$[0].author").value("ME"))
                 .andExpect(jsonPath("$[0].text").value("Only as CSV."))
-                .andExpect(jsonPath("$[1].author").value("agent"))
+                .andExpect(jsonPath("$[1].author").value("AGENT"))
                 .andExpect(jsonPath("$[1].text").value("Which columns should it have?"));
     }
 
@@ -214,7 +214,7 @@ class GitHubApiTest {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"text\": \" Title and text. \"}"))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.author").value("me"));
+                .andExpect(jsonPath("$.author").value("ME"));
     }
 
     @Test

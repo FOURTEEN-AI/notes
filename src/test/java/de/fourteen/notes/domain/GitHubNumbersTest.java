@@ -28,8 +28,8 @@ class GitHubNumbersTest {
         PullRequest pr =
                 new PullRequest(
                         new PullRequestNumber(17),
-                        "feat",
-                        "",
+                        new PullRequestTitle("feat"),
+                        new PullRequestBody(""),
                         new Url("https://example.test/pull/17"),
                         Branch.ofAgent(new IssueNumber(16)),
                         new CommitSha("abc"),

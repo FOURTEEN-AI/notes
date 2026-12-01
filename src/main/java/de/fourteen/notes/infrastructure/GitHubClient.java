@@ -5,14 +5,19 @@ import de.fourteen.notes.domain.Branch;
 import de.fourteen.notes.domain.CheckState;
 import de.fourteen.notes.domain.Checks;
 import de.fourteen.notes.domain.Comment;
+import de.fourteen.notes.domain.CommentBody;
 import de.fourteen.notes.domain.CommitSha;
 import de.fourteen.notes.domain.DomainException;
 import de.fourteen.notes.domain.GitHub;
+import de.fourteen.notes.domain.IdeaDescription;
+import de.fourteen.notes.domain.IdeaTitle;
 import de.fourteen.notes.domain.Issue;
 import de.fourteen.notes.domain.IssueNumber;
 import de.fourteen.notes.domain.PullRequest;
+import de.fourteen.notes.domain.PullRequestBody;
 import de.fourteen.notes.domain.PullRequestNumber;
 import de.fourteen.notes.domain.PullRequestState;
+import de.fourteen.notes.domain.PullRequestTitle;
 import de.fourteen.notes.domain.ThreadNumber;
 import de.fourteen.notes.domain.Url;
 import java.util.HashSet;
@@ -56,15 +61,15 @@ class GitHubClient implements GitHub {
     }
 
     @Override
-    public Issue createIssue(String title, String body) {
+    public Issue createIssue(IdeaTitle title, IdeaDescription body) {
         JsonNode issue =
                 call(() ->
                         rest.post()
                                 .uri("/issues")
                                 .body(
                                         Map.of(
-                                                "title", title,
-                                                "body", body,
+                                                "title", title.value(),
+                                                "body", body.value(),
                                                 "labels", List.of("refine")))
                                 .retrieve()
                                 .body(JsonNode.class));
@@ -127,7 +132,7 @@ class GitHubClient implements GitHub {
                                 .retrieve()
                                 .body(JsonNode.class));
         return items.values().stream()
-                .map(item -> new Comment(item.path("body").asString("")))
+                .map(item -> new Comment(new CommentBody(item.path("body").asString(""))))
                 .toList();
     }
 
@@ -164,11 +169,11 @@ class GitHubClient implements GitHub {
     }
 
     @Override
-    public void comment(ThreadNumber number, String body) {
+    public void comment(ThreadNumber number, CommentBody body) {
         call(() ->
                 rest.post()
                         .uri("/issues/{number}/comments", number.value())
-                        .body(Map.of("body", body))
+                        .body(Map.of("body", body.value()))
                         .retrieve()
                         .toBodilessEntity());
     }
@@ -222,18 +227,19 @@ class GitHubClient implements GitHub {
     private static Issue toIssue(JsonNode issue) {
         return new Issue(
                 new IssueNumber(issue.get("number").asInt()),
-                issue.get("title").asString(),
+                new IdeaTitle(issue.get("title").asString()),
                 // An empty description is null.
-                issue.path("body").isString() ? issue.get("body").asString() : "",
+                new IdeaDescription(
+                        issue.path("body").isString() ? issue.get("body").asString() : ""),
                 hasLabel(issue, "refine"));
     }
 
     private static PullRequest toPullRequest(JsonNode pr) {
         return new PullRequest(
                 new PullRequestNumber(pr.get("number").asInt()),
-                pr.get("title").asString(),
+                new PullRequestTitle(pr.get("title").asString()),
                 // An empty description is null.
-                pr.path("body").isString() ? pr.get("body").asString() : "",
+                new PullRequestBody(pr.path("body").isString() ? pr.get("body").asString() : ""),
                 new Url(pr.get("html_url").asString()),
                 new Branch(pr.get("head").get("ref").asString()),
                 new CommitSha(pr.get("head").get("sha").asString()),

@@ -4,14 +4,18 @@ import de.fourteen.notes.domain.AcceptanceCriteria;
 import de.fourteen.notes.domain.ActiveRuns;
 import de.fourteen.notes.domain.Branch;
 import de.fourteen.notes.domain.ChatMessage;
+import de.fourteen.notes.domain.ChatText;
 import de.fourteen.notes.domain.CheckState;
 import de.fourteen.notes.domain.Checks;
 import de.fourteen.notes.domain.Comment;
 import de.fourteen.notes.domain.DomainException;
+import de.fourteen.notes.domain.Gherkin;
 import de.fourteen.notes.domain.GitHub;
 import de.fourteen.notes.domain.Idea;
+import de.fourteen.notes.domain.IdeaDescription;
 import de.fourteen.notes.domain.IdeaPreview;
 import de.fourteen.notes.domain.IdeaStatus;
+import de.fourteen.notes.domain.IdeaTitle;
 import de.fourteen.notes.domain.Issue;
 import de.fourteen.notes.domain.IssueNumber;
 import de.fourteen.notes.domain.PullRequest;
@@ -80,11 +84,8 @@ public class IdeaService {
     }
 
     public Idea create(String title, String description) {
-        if (title == null || title.isBlank()) {
-            throw new DomainException(DomainException.Kind.INVALID, "title must not be blank");
-        }
-        String body = description == null ? "" : description;
-        Issue issue = github.createIssue(title.strip(), body);
+        IdeaDescription body = IdeaDescription.of(description);
+        Issue issue = github.createIssue(IdeaTitle.of(title), body);
         return new Idea(
                 issue.number(), issue.title(), body, IdeaStatus.REFINING, new IdeaPreview.None());
     }
@@ -97,10 +98,7 @@ public class IdeaService {
     }
 
     public ChatMessage reply(int number, String text) {
-        if (text == null || text.isBlank()) {
-            throw new DomainException(DomainException.Kind.INVALID, "text must not be blank");
-        }
-        ChatMessage message = ChatMessage.fromHuman(text.strip());
+        ChatMessage message = ChatMessage.fromHuman(ChatText.of(text));
         github.comment(new IssueNumber(number).thread(), message.toComment());
         return message;
     }
@@ -112,7 +110,7 @@ public class IdeaService {
     public List<Scenario> previousScenarios(int number) {
         return github.comments(new IssueNumber(number).thread()).stream()
                 .map(Comment::body)
-                .filter(body -> body.startsWith("## Refine"))
+                .filter(body -> body.value().startsWith("## Refine"))
                 .reduce((first, second) -> second)
                 .flatMap(AcceptanceCriteria::gherkinBlock)
                 .stream()
@@ -129,7 +127,7 @@ public class IdeaService {
      * newer than it.
      */
     public void approve(int number) {
-        String proposal =
+        Gherkin proposal =
                 AcceptanceCriteria.pendingProposal(
                                 github.comments(new IssueNumber(number).thread()))
                         .orElseThrow(() ->

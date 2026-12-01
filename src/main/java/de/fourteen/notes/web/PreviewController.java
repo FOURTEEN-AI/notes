@@ -3,7 +3,9 @@ package de.fourteen.notes.web;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import de.fourteen.notes.application.PreviewService;
 import de.fourteen.notes.domain.CheckState;
+import de.fourteen.notes.domain.CssSelector;
 import de.fourteen.notes.domain.DemoStep;
+import de.fourteen.notes.domain.DemoText;
 import de.fourteen.notes.domain.PullRequestState;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -43,7 +45,12 @@ class PreviewController {
             @JsonProperty("do") String action, @Nullable String expect, @Nullable String selector) {
 
         static DemoStepResponse of(DemoStep step) {
-            return new DemoStepResponse(step.action(), step.expect(), step.selector());
+            DemoText expect = step.expect();
+            CssSelector selector = step.selector();
+            return new DemoStepResponse(
+                    step.action().value(),
+                    expect == null ? null : expect.value(),
+                    selector == null ? null : selector.value());
         }
     }
 

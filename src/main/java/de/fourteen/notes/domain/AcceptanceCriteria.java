@@ -26,10 +26,10 @@ public final class AcceptanceCriteria {
      * The content of the first ```gherkin block of a text, if it has a non-blank one. A block the
      * agent left unclosed runs to the end of the text, so the button the chat shows for it works.
      */
-    public static Optional<String> gherkinBlock(String text) {
-        Matcher matcher = BLOCK.matcher(text);
+    public static Optional<Gherkin> gherkinBlock(CommentBody text) {
+        Matcher matcher = BLOCK.matcher(text.value());
         return matcher.find() && !matcher.group(1).isBlank()
-                ? Optional.of(matcher.group(1))
+                ? Optional.of(new Gherkin(matcher.group(1)))
                 : Optional.empty();
     }
 
@@ -38,14 +38,14 @@ public final class AcceptanceCriteria {
      * comment follows it (it is released already) and no `## Idea chat` answer (the human asked for
      * another round, the agent works on it): a proposal that the human can release now.
      */
-    public static Optional<String> pendingProposal(List<Comment> comments) {
-        for (int i = comments.size() - 1; i >= 0; i--) {
-            String body = comments.get(i).body();
+    public static Optional<Gherkin> pendingProposal(List<Comment> comments) {
+        for (Comment comment : comments.reversed()) {
+            String body = comment.body().value();
             if (body.startsWith(MARKER) || body.startsWith(ChatMessage.HUMAN_MARKER)) {
                 return Optional.empty();
             }
             if (body.startsWith("## Refine")) {
-                return gherkinBlock(body);
+                return gherkinBlock(comment.body());
             }
         }
         return Optional.empty();
@@ -55,11 +55,11 @@ public final class AcceptanceCriteria {
      * The titles of the scenarios of {@code main} that a delta changes or removes: the title in
      * {@code @ersetzt("<old title>")}, and the title of a scenario tagged {@code @entfällt}.
      */
-    public static List<String> oldTitles(String gherkin) {
-        List<String> titles = new ArrayList<>();
+    public static List<ScenarioTitle> oldTitles(Gherkin gherkin) {
+        List<ScenarioTitle> titles = new ArrayList<>();
         String replaced = null;
         boolean removed = false;
-        for (String raw : gherkin.lines().toList()) {
+        for (String raw : gherkin.value().lines().toList()) {
             String line = raw.strip();
             Matcher replaces = REPLACES.matcher(line);
             if (replaces.find()) {
@@ -69,9 +69,9 @@ public final class AcceptanceCriteria {
             Matcher header = SCENARIO.matcher(line);
             if (header.find()) {
                 if (replaced != null) {
-                    titles.add(replaced);
+                    titles.add(new ScenarioTitle(replaced));
                 } else if (removed) {
-                    titles.add(header.group(1).strip());
+                    titles.add(new ScenarioTitle(header.group(1).strip()));
                 }
                 replaced = null;
                 removed = false;
@@ -80,7 +80,7 @@ public final class AcceptanceCriteria {
         return titles;
     }
 
-    public static String toComment(String gherkin) {
-        return MARKER + "\n\n```gherkin\n" + gherkin + "\n```";
+    public static CommentBody toComment(Gherkin gherkin) {
+        return new CommentBody(MARKER + "\n\n```gherkin\n" + gherkin.value() + "\n```");
     }
 }

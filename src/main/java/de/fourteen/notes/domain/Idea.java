@@ -6,7 +6,7 @@ package de.fourteen.notes.domain;
  */
 public record Idea(
         IssueNumber number,
-        String title,
-        String description,
+        IdeaTitle title,
+        IdeaDescription description,
         IdeaStatus status,
         IdeaPreview preview) {}

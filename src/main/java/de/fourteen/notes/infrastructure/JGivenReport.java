@@ -3,6 +3,8 @@ package de.fourteen.notes.infrastructure;
 import de.fourteen.notes.domain.DomainException;
 import de.fourteen.notes.domain.Scenario;
 import de.fourteen.notes.domain.ScenarioReport;
+import de.fourteen.notes.domain.ScenarioTitle;
+import de.fourteen.notes.domain.Step;
 import de.fourteen.notes.domain.Steps;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -51,7 +53,7 @@ class JGivenReport implements ScenarioReport {
     }
 
     @Override
-    public Optional<Scenario> find(String title) {
+    public Optional<Scenario> find(ScenarioTitle title) {
         return scenarios().stream().filter(scenario -> scenario.title().equals(title)).findFirst();
     }
 
@@ -84,7 +86,7 @@ class JGivenReport implements ScenarioReport {
     }
 
     private static Scenario toScenario(JsonNode scenario) {
-        List<String> steps = new ArrayList<>();
+        List<Step> steps = new ArrayList<>();
         for (JsonNode step : scenario.path("scenarioCases").path(0).path("steps")) {
             if (step.path("depth").asInt() != 0) {
                 continue;
@@ -103,8 +105,9 @@ class JGivenReport implements ScenarioReport {
                 line.append(' ')
                         .append(words.get(i).has("argumentInfo") ? "\"" + value + "\"" : value);
             }
-            steps.add(line.toString());
+            steps.add(new Step(line.toString()));
         }
-        return new Scenario(scenario.path("description").asString(""), new Steps(steps));
+        return new Scenario(
+                new ScenarioTitle(scenario.path("description").asString("")), new Steps(steps));
     }
 }

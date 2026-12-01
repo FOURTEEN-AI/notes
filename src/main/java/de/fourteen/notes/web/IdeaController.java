@@ -1,11 +1,13 @@
 package de.fourteen.notes.web;
 
 import de.fourteen.notes.application.IdeaService;
+import de.fourteen.notes.domain.ChatAuthor;
 import de.fourteen.notes.domain.ChatMessage;
 import de.fourteen.notes.domain.Idea;
 import de.fourteen.notes.domain.IdeaPreview;
 import de.fourteen.notes.domain.IdeaStatus;
 import de.fourteen.notes.domain.Scenario;
+import de.fourteen.notes.domain.Step;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
@@ -50,8 +52,8 @@ class IdeaController {
         private static IdeaResponse response(Idea idea, @Nullable String url, boolean ready) {
             return new IdeaResponse(
                     idea.number().value(),
-                    idea.title(),
-                    idea.description(),
+                    idea.title().value(),
+                    idea.description().value(),
                     idea.status(),
                     url,
                     ready);
@@ -62,7 +64,17 @@ class IdeaController {
     record ScenarioResponse(String title, List<String> steps) {
 
         static ScenarioResponse of(Scenario scenario) {
-            return new ScenarioResponse(scenario.title(), scenario.steps().values());
+            return new ScenarioResponse(
+                    scenario.title().value(),
+                    scenario.steps().values().stream().map(Step::value).toList());
+        }
+    }
+
+    /** A message of the idea chat. */
+    record ChatMessageResponse(ChatAuthor author, String text) {
+
+        static ChatMessageResponse of(ChatMessage message) {
+            return new ChatMessageResponse(message.author(), message.text().value());
         }
     }
 
@@ -85,8 +97,8 @@ class IdeaController {
     }
 
     @GetMapping("/{number}/messages")
-    List<ChatMessage> messages(@PathVariable int number) {
-        return ideas.messages(number);
+    List<ChatMessageResponse> messages(@PathVariable int number) {
+        return ideas.messages(number).stream().map(ChatMessageResponse::of).toList();
     }
 
     @GetMapping("/{number}/previous-scenarios")
@@ -96,8 +108,8 @@ class IdeaController {
 
     @PostMapping(value = "/{number}/messages", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    ChatMessage reply(@PathVariable int number, @RequestBody NewMessage message) {
-        return ideas.reply(number, message.text());
+    ChatMessageResponse reply(@PathVariable int number, @RequestBody NewMessage message) {
+        return ChatMessageResponse.of(ideas.reply(number, message.text()));
     }
 
     @PostMapping(value = "/{number}/approval", consumes = MediaType.APPLICATION_JSON_VALUE)

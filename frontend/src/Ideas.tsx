@@ -5,7 +5,7 @@ import type { components } from './api';
 type Schemas = components['schemas'];
 type Idea = Schemas['IdeaResponse'];
 type Status = Idea['status'];
-type Message = Schemas['ChatMessage'];
+type Message = Schemas['ChatMessageResponse'];
 type Scenario = Schemas['ScenarioResponse'];
 
 const statusLabels: Record<Status, string> = {
@@ -121,7 +121,7 @@ export function Ideas() {
       // The old versions of the scenarios that the last proposal changes or removes.
       const last = loaded.at(-1);
       const old =
-        last?.author === 'agent' && last.text.includes('```gherkin')
+        last?.author === 'AGENT' && last.text.includes('```gherkin')
           ? await fetch(`/api/ideas/${selected}/previous-scenarios`)
           : null;
       setPrevious(old?.ok ? ((await old.json()) as Scenario[]) : []);
@@ -244,7 +244,7 @@ export function Ideas() {
               </li>
               {messages.map((message, index) => (
                 <li key={index}>
-                  <p className={`bubble ${message.author}`}>{message.text}</p>
+                  <p className={`bubble ${message.author.toLowerCase()}`}>{message.text}</p>
                 </li>
               ))}
               {current.previewUrl && current.previewReady && (
@@ -275,7 +275,7 @@ export function Ideas() {
             )}
             {error && <p className="error">{error}</p>}
             {current.status === 'WAITING_FOR_ANSWER' &&
-              messages.at(-1)?.author === 'agent' &&
+              messages.at(-1)?.author === 'AGENT' &&
               messages.at(-1)?.text.includes('```gherkin') && (
                 <button
                   type="button"

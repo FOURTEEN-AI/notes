@@ -4,8 +4,12 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import de.fourteen.notes.domain.AcceptanceCriteria;
 import de.fourteen.notes.domain.CheckState;
 import de.fourteen.notes.domain.Checks;
+import de.fourteen.notes.domain.CommentBody;
+import de.fourteen.notes.domain.CssSelector;
 import de.fourteen.notes.domain.DemoStep;
+import de.fourteen.notes.domain.DemoText;
 import de.fourteen.notes.domain.DomainException;
+import de.fourteen.notes.domain.Gherkin;
 import de.fourteen.notes.domain.GitHub;
 import de.fourteen.notes.domain.IssueNumber;
 import de.fourteen.notes.domain.PullRequest;
@@ -86,17 +90,18 @@ public class PreviewService {
         Optional<IssueNumber> issue = pr.open() ? pr.issue() : Optional.empty();
         return new Preview(
                 pr.number().value(),
-                pr.title(),
+                pr.title().value(),
                 pr.state(),
                 deployedSha,
                 checks.build(),
                 checks.review(),
                 checks.acceptance(),
                 pr.open() && checks.green(),
-                demo(pr.body()),
+                demo(pr.body().value()),
                 issue.map(IssueNumber::value).orElse(null),
                 issue.flatMap(idea ->
                                 AcceptanceCriteria.pendingProposal(github.comments(idea.thread())))
+                        .map(Gherkin::value)
                         .orElse(null));
     }
 
@@ -104,7 +109,7 @@ public class PreviewService {
         if (text == null || text.isBlank()) {
             throw new DomainException(DomainException.Kind.INVALID, "text must not be blank");
         }
-        github.comment(number().thread(), FEEDBACK_MARKER + "\n\n" + text.strip());
+        github.comment(number().thread(), new CommentBody(FEEDBACK_MARKER + "\n\n" + text.strip()));
     }
 
     /**
@@ -131,7 +136,13 @@ public class PreviewService {
             return Arrays.stream(json.readValue(block.group(1), WrittenStep[].class))
                     .filter(step ->
                             step != null && step.action() != null && !step.action().isBlank())
-                    .map(step -> new DemoStep(step.action(), step.expect(), step.selector()))
+                    .map(step ->
+                            new DemoStep(
+                                    new DemoText(step.action()),
+                                    step.expect() == null ? null : new DemoText(step.expect()),
+                                    step.selector() == null
+                                            ? null
+                                            : new CssSelector(step.selector())))
                     .toList();
         } catch (JacksonException e) {
             return List.of();

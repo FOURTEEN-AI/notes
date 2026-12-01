@@ -188,8 +188,9 @@ export interface components {
     NewMessage: {
       text: string;
     };
-    ChatMessage: {
-      author: string;
+    ChatMessageResponse: {
+      /** @enum {string} */
+      author: 'ME' | 'AGENT';
       text: string;
     };
     DemoStepResponse: {
@@ -374,7 +375,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          '*/*': components['schemas']['ChatMessage'][];
+          '*/*': components['schemas']['ChatMessageResponse'][];
         };
       };
     };
@@ -400,7 +401,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          '*/*': components['schemas']['ChatMessage'];
+          '*/*': components['schemas']['ChatMessageResponse'];
         };
       };
     };

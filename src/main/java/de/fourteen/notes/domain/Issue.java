@@ -4,7 +4,7 @@ package de.fourteen.notes.domain;
  * An idea on GitHub. refining: the label `refine` is still set, so the refine agent has not
  * released the idea.
  */
-public record Issue(IssueNumber number, String title, String body, boolean refining) {
+public record Issue(IssueNumber number, IdeaTitle title, IdeaDescription body, boolean refining) {
 
     /** The coding agent works on this branch. */
     public Branch branch() {

@@ -10,7 +10,7 @@ import java.util.List;
 public interface GitHub {
 
     /** Creates an issue with the label `refine`, which starts the refine agent. */
-    Issue createIssue(String title, String body);
+    Issue createIssue(IdeaTitle title, IdeaDescription body);
 
     /** Open issues with the label `refine` or `agent`, newest first. */
     List<Issue> openIdeaIssues();
@@ -31,7 +31,7 @@ public interface GitHub {
     /** The latest runs of the checks `build`, `review`, `acceptance` and `preview` on a commit. */
     Checks checks(CommitSha sha);
 
-    void comment(ThreadNumber number, String body);
+    void comment(ThreadNumber number, CommentBody body);
 
     /** Swaps the label `refine` of an idea for `agent`, which starts the coding agent. */
     void release(IssueNumber number);
