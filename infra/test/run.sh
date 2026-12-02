@@ -191,6 +191,19 @@ t_restore_fails_without_a_snapshot() {
   not_called 'postgres create'
 }
 
+preview_env() { export DB=notes_test PREVIEW_LOGIN_NAME=n PREVIEW_LOGIN_PASSWORD=p PREVIEW_GITHUB_TOKEN=t; }
+t_preview_up_sets_the_login_again_on_an_existing_preview() {
+  preview_env; "$root/infra/preview-up.sh" > /dev/null || return 1
+  called 'secrets set --app notes-test --stage SPRING_SECURITY_USER_NAME=n SPRING_SECURITY_USER_PASSWORD=p' \
+    && called 'secrets set --app notes-test --stage GITHUB_TOKEN=t' && not_called 'apps create|postgres attach'
+}
+t_preview_up_creates_a_missing_preview_with_its_login() {
+  preview_env; on flyctl 'status*' FAIL
+  "$root/infra/preview-up.sh" > /dev/null || return 1
+  called 'apps create notes-test' && called 'postgres attach' \
+    && called 'secrets set --app notes-test --stage SPRING_SECURITY_USER_NAME=n SPRING_SECURITY_USER_PASSWORD=p'
+}
+
 for t in $(declare -F | awk '{print $3}' | grep '^t_'); do
   setup
   if out=$( ( "$t" ) 2>&1 ); then echo "ok    $t"; else echo "FAIL  $t"; [ -z "$out" ] || sed 's/^/      /' <<< "$out"; failed=$((failed + 1)); fi
