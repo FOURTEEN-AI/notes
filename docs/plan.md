@@ -202,7 +202,7 @@ coding agent started (that is the preview bar's feedback).
 **Risks:** the idea and the chat are untrusted text for an agent that can edit labels; it has no
 write access to code, and the coding agent's own limits stay as they are.
 
-## Step 6: approved acceptance criteria come before the code
+## Step 6: approved acceptance criteria come before the code (done)
 
 **Result:** an idea leaves its refinement with Gherkin scenarios that the human has approved. The
 coding agent first turns them into JGiven acceptance tests, a check proves that the tests match
@@ -306,6 +306,15 @@ pending scenarios instead of `@ui` (the tag is `@manuell("<reason>")`; the test 
 the annotation `@Manuell("<reason>")`, `report.mjs` reads status and reason from the JGiven JSON,
 `check.mjs` compares them with the delta, `stages.mjs` skips pending scenarios; first example:
 "Das Eingabefeld ist nach dem Speichern leer"), and the description of the current process in [process.md](process.md).
+The first full run (issue #45, a note is limited to 280 characters) found three defects of the
+checks themselves, fixed on `main` while it ran: a `Szenariogrundriss` could not match any test
+(`gherkin.mjs` and `report.mjs` read one case per row of `Beispiele:`), Haiku asked for production
+code in phase 1 (its question now says the production code may still be a stub), and the review
+refused `github-actions[bot]` (`allowed_bots`). Two more defects outside step 6 came to light:
+`preview-up.sh` set the login of a preview only when it created the app, and a coding agent that
+ended without a branch left the run green. The pushes of a dispatched round run as
+`github-actions[bot]` and wait for a manual "Approve and run workflows"; that and the late
+feedback of the checks are in the candidates.
 
 **Done when**
 
@@ -320,8 +329,11 @@ the annotation `@Manuell("<reason>")`, `report.mjs` reads status and reason from
   green)
 - [x] `acceptance` fails a test that is pending without approval (throwaway PR #44, round 1)
 - [x] The current process is described apart from the history of steps
-- [ ] An agent issue went from approved scenarios to production, with at least one finding of
-  `acceptance` on the way
+- [x] An agent issue went from approved scenarios to production, with at least one finding of
+  `acceptance` on the way (issue #45, pull request #46, merged and deployed 2026-12-02: several
+  findings in four rounds, `## Acceptance checked eb4cc0f`, phase 2, review `PASS`, merge in the
+  preview. It needed hands: three fixes on `main` while it ran, see Progress, and a manual approval
+  of the runs of every push of the agent)
 
 ## Step 7: known vulnerabilities in dependencies are found and fixed by themselves
 
@@ -1158,3 +1170,11 @@ Not planned, only to keep ideas. The order is decided when a step is done.
   agent can change in phase 1 counts as a round. Seen on PR #46 (issue #45): the judgement asked
   for a length check in `NoteText.of`, which phase 1 must not write, and three rounds went on
   findings of the wording.
+- The pushes of a dispatched round of the coding agent (fix, phase 2) run without approval again.
+  Today they carry the identity `github-actions[bot]`, which GitHub counts as a first-time
+  contributor (the setting is `first_time_contributors`), so `CI`, `Review` and `Acceptance` wait
+  for a click on "Approve and run workflows" after every push (seen on PR #46, five times). Two
+  ways: find out why the fix step no longer pushes with the token of the Claude app, as the earlier
+  pull requests did (`claude[bot]`), or set the approval policy to
+  `first_time_contributors_new_to_github`, which also lets forks of older accounts run without
+  approval. Not tried; the first costs runs, the second loosens the gate for forks.
