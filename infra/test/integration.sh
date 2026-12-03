@@ -76,8 +76,8 @@ app_exists "$APP-restore" && fail "the scratch database is still there"
 if [ -n "${IONOS_API_KEY:-}" ]; then
   echo "== 5. the DNS record and the certificate"
   export DOMAIN=$APP.$zone
-  # Only the fields we write, and not the records of a copy that another run builds meanwhile.
-  others() { ionos "$dns/zones/$(zone_id)" | jq -S -c --arg d "$DOMAIN" '[.records[]? | select(.name != $d and (.name | test("^notes-infratest-") | not)) | {name, type, content, ttl, prio, disabled}] | sort_by(.name, .type, .content)'; }
+  # Only the fields we write (the SOA serial grows with every change), and not the records of a copy that another run builds meanwhile.
+  others() { ionos "$dns/zones/$(zone_id)" | jq -S -c --arg d "$DOMAIN" '[.records[]? | select(.type != "SOA" and .name != $d and (.name | test("^notes-infratest-") | not)) | {name, type, content, ttl, prio, disabled}] | sort_by(.name, .type, .content)'; }
   others_before=$(others)
   reconcile
   expect_report 'created CNAME'; expect_report 'added the certificate'
@@ -89,7 +89,7 @@ if [ -n "${IONOS_API_KEY:-}" ]; then
   [ "$(record | jq -r '.content | rtrimstr(".")')" = "$APP.fly.dev" ] || fail "record not repaired: $(record)"
   reconcile
   [ ! -s "$REPORT" ] || fail "the run after the DNS repair changed something"
-  [ "$(others)" = "$others_before" ] || fail "a record other than $DOMAIN changed: before $others_before, after $(others)"
+  [ "$(others)" = "$others_before" ] || fail "a record other than $DOMAIN changed (SOA excluded)"
 else
   echo "== 5. skipped (no IONOS_API_KEY)"
 fi
