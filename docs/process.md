@@ -131,17 +131,17 @@ button repeats the check on the exact commit, squash merge. The list of required
 
 ## Infrastructure
 
-Nothing is set up by hand except the inputs a human gives once (secrets and the variable `FLY_ORG`, listed in the README). `infra.yml` runs on a push to `main` that changes `infra/`, `fly.toml` or the workflow, every night, every Monday night with the restore check, and on request. It only runs code of `main`, in the concurrency group of the deploy, and does in this order:
+Nothing is set up by hand except the inputs a human gives once (secrets and the variable `FLY_ORG`, listed in the README). `infra.yml` runs on a push to `main` that changes `infra/`, `fly.toml` or the workflow, every night, every Monday night with the restore check, and on request. It only runs code of `main` (the job has `if: github.ref == 'refs/heads/main'`, so a dispatch from a branch is skipped), in the concurrency group of the deploy, and does in this order:
 
 | Script | What it ensures |
 |--------|-----------------|
-| `infra/reconcile.sh` | The Fly app, the unmanaged Postgres (one machine, 1 GB volume, 512 MB RAM, snapshots kept 30 days), `DATABASE_URL`, the secrets of the app (from the GitHub secrets `APP_LOGIN_NAME`, `APP_LOGIN_PASSWORD`, `APP_GITHUB_TOKEN`, staged until the next deploy), the DNS record and the certificate of `notes.fourteen-it.de`, exactly one app machine |
+| `infra/reconcile.sh` | The Fly app, the unmanaged Postgres (one machine, 1 GB volume, 512 MB RAM, snapshots kept 30 days), `DATABASE_URL`, the secrets of the app (from the GitHub secrets `APP_LOGIN_NAME`, `APP_LOGIN_PASSWORD`, `APP_GITHUB_TOKEN`, staged until the next deploy; a missing one is reported, a rotated value is not, because Fly never returns values), the DNS record and the certificate of `notes.fourteen-it.de` (asked to check after it is added), exactly one app machine |
 | `infra/dns.sh` | `notes` is a `CNAME` to `notes-fourteen-it.fly.dev` at IONOS; every other record is left alone, and a record of another type on that name stops the run |
 | `infra/sweep.sh` | Preview apps and preview databases without an open pull request are removed |
 | `infra/github.sh` | Required checks of `main` and Dependabot security updates |
 | `infra/restore-check.sh` | Monday night and on request: restores the latest snapshot of the database volume into a scratch Postgres, counts the notes, destroys it; fails if it does not work or there are no notes |
 
-Tests: `infra/test/run.sh` (a step of `build`) runs the scripts against fake `flyctl`, `gh` and `curl` and checks the calls they make; it knows only the answers that the real tools gave, so `infra-test.yml` (weekly on `main`, and on request) builds a copy of production with `infra/test/integration.sh`, breaks it, checks the repair, restores a snapshot, creates, breaks and repairs a DNS record of the copy, and removes it all. Its job has the Fly org token and the IONOS key and runs only code of `main`.
+Tests: `infra/test/run.sh` (a step of `build`) runs the scripts against fake `flyctl`, `gh` and `curl` and checks the calls they make; it knows only the answers that the real tools gave, so `infra-test.yml` (weekly on `main`, and on request) builds a copy of production with `infra/test/integration.sh`, breaks it, checks the repair, restores a snapshot, creates, breaks and repairs a DNS record of the copy (every other record must stay as it was), sweeps a preview whose pull request is not open, shows that a failing cleanup is red, deploys the jar to the copy and calls its API, and removes it all. Its job has the Fly org token and the IONOS key and runs only code of `main`.
 
 Every change a run makes, and a failed run, is written to the issue "Infrastructure drift" (opened or updated); a run that finds nothing to do closes it. `preview-up.sh`, `preview-down.sh` and `preview-name.sh` are the preview steps of `ci.yml` and `preview-cleanup.yml`; "does not exist" is the only error they ignore.
 

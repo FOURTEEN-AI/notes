@@ -409,8 +409,9 @@ dependency reaches production within a day. A compromised package can reach `mai
   base image is merged only when the new image is clean.
 
 **Process:** built in a local session and committed directly to `main`, including the workflow
-changes. Before the push, `image-scan` must be added to the required checks of branch protection,
-because `dependency-updates.yml` waits for it. [process.md](process.md) is updated.
+changes. `image-scan` is added to the list in `infra/github.sh`, which sets the required checks of
+branch protection (step 10); `dependency-updates.yml` waits for it. [process.md](process.md) is
+updated.
 
 **Not in this step:** vulnerabilities in the libraries inside the jar (Dependabot covers
 direct ones), `fly.toml`, linting of workflows, scanning the image that runs on Fly after the
@@ -463,8 +464,8 @@ coaching guide for each smell instead of a bare number, because a bare metric in
   and in the devcontainer.
 
 **Process:** built in a local session and committed directly to `main`, including the workflow
-changes. Before the push, `smells` must be added to the required checks of branch protection.
-[process.md](process.md) is updated.
+changes. `smells` is added to the list in `infra/github.sh`, which sets the required checks of
+branch protection (step 10). [process.md](process.md) is updated.
 
 **Not in this step:** duplication and comment smells, tuning thresholds, snoozing, `smells` in the
 app's check list of the preview bar, a smell check for Dependabot pull requests.
@@ -528,14 +529,23 @@ by hand any more.
   commit that introduces it. This replaces the "before the push, add the check" rule of steps 8 and
   9.
 - Tests of the scripts, two levels. `infra/test/run.sh` runs them against fake `flyctl`, `gh` and
-  `curl` (canned answers, a log of the calls): idempotence, repair of memory and machines, the
-  sweep, the required checks, the DNS cases, a failing tool, no secret in the output. No secrets
-  and no network, a step of `build`. `infra/test/integration.sh` (`infra-test.yml`, weekly and on
-  request, only on `main`) builds a copy of production, breaks it, lets `reconcile.sh` repair it,
-  restores a snapshot, and creates, breaks and repairs a DNS record of the copy; it removes
-  everything, also after a failure and leftovers of an earlier run.
+  `curl` (canned answers, a log of the calls): idempotence, repair of memory and machines, a
+  missing secret and a wrong snapshot retention (both reported), the sweep, the required checks,
+  the DNS cases, a failing tool, no secret in the output. No secrets and no network, a step of
+  `build`. `infra/test/integration.sh` (`infra-test.yml`, weekly and on request, only on `main`)
+  builds a copy of production, breaks it, lets `reconcile.sh` repair it, restores a snapshot,
+  creates, breaks and repairs a DNS record of the copy (the other records must stay as they were),
+  sweeps a preview whose pull request is not open, shows that a cleanup with a failing database
+  step is red, deploys the jar to the copy and calls its API; it removes everything, also after a
+  failure and leftovers of an earlier run. `sweep.sh`, `preview-up.sh` and `preview-down.sh` take
+  `BASE` (default production), so the test can sweep a copy and never production.
+- A change that cannot be seen is not drift: Fly never returns the value of a secret, so
+  `reconcile.sh` reports a missing secret but sets all of them on every run, and a rotation is the
+  next run without a report.
+- `infra.yml` has `if: github.ref == 'refs/heads/main'`, because `workflow_dispatch` can start it on
+  any branch, and its job holds the org token and the administration token.
 - The README keeps only the inputs a human gives (Fly token, IONOS key, secrets) and how to
-  start `infra.yml`. `setup-flyctl` is pinned to a release instead of `@master`.
+  start `infra.yml`. `setup-flyctl` is pinned to the release `1.6` instead of `@master`; Dependabot moves it.
 - The scripts take the app name and org as parameters, so a copy can be built next to production
   for the test below.
 
@@ -569,14 +579,16 @@ is not known, so the scripts only ever see what they ask for.
 **Done when**
 
 - [ ] `reconcile.sh` against a fresh name in the same org builds a working app with database,
-  secrets and certificate, and a deploy on it shows the app, with no other command
+  secrets and certificate, and a deploy on it shows the app, with no other command (step 7 of
+  `integration.sh`; open until the first run of `infra-test.yml` after this change is green)
 - [x] A second run changes nothing and exits green
 - [ ] A hand-made change (a second machine, a deleted secret, a wrong memory size) is repaired by
   the next run and reported in the drift issue
 - [ ] A missing or wrong `notes` record at IONOS is set by the run; the other records are untouched
 - [x] `restore-check.sh` restores the latest snapshot into a scratch database and removes it again
-- [ ] A closed pull request whose preview was not removed is swept the same night
-- [ ] A failed preview cleanup is red instead of silent
+- [ ] A closed pull request whose preview was not removed is swept the same night (step 6 of
+  `integration.sh`, against a copy)
+- [ ] A failed preview cleanup is red instead of silent (step 6 of `integration.sh`)
 - [ ] A new required check is set by the commit that adds it to `github.sh`
 - [x] The README has no setup command left that a human types (inputs only)
 

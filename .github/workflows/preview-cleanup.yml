@@ -29,7 +29,7 @@ jobs:
         env:
           HEAD_REF: ${{ github.head_ref }}
           PR: ${{ github.event.number }}
-      - uses: superfly/flyctl-actions/setup-flyctl@v1
+      - uses: superfly/flyctl-actions/setup-flyctl@1.6
       - name: Remove the preview app and its database
         run: infra/preview-down.sh
         env:

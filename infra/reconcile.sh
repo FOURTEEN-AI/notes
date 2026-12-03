@@ -33,8 +33,12 @@ if [ "$(flyctl machines list --app "$DB_APP" --json | jq -r 'first | .config.gue
   flyctl machine update "$machine" --app "$DB_APP" --vm-memory 512 --yes
   changed "set the memory of $DB_APP to 512 MB"
 fi
-volume=$(flyctl volumes list --app "$DB_APP" --json | jq -r 'first | .id')
-flyctl volumes update "$volume" --app "$DB_APP" --scheduled-snapshots --snapshot-retention 30 > /dev/null
+volumes=$(flyctl volumes list --app "$DB_APP" --json)
+volume=$(jq -r 'first | .id' <<< "$volumes")
+if [ "$(jq -r 'first | .snapshot_retention // empty' <<< "$volumes")" != 30 ]; then
+  flyctl volumes update "$volume" --app "$DB_APP" --scheduled-snapshots --snapshot-retention 30 > /dev/null
+  changed "set the snapshot retention of $DB_APP to 30 days"
+fi
 
 # 3. The connection and the secrets. GitHub is the one place a secret is changed; staged secrets
 # take effect with the next deploy.
@@ -43,6 +47,12 @@ if ! jq -e 'any(.[]; (.Name // .name) == "DATABASE_URL")' <<< "$secrets" > /dev/
   flyctl postgres attach "$DB_APP" --app "$APP" > /dev/null  # the output holds DATABASE_URL
   changed "attached $APP to $DB_APP"
 fi
+# A value cannot be read back, so only a missing secret is reported; a rotation is not drift.
+for name in SPRING_SECURITY_USER_NAME SPRING_SECURITY_USER_PASSWORD GITHUB_TOKEN; do
+  if ! jq -e --arg n "$name" 'any(.[]; (.Name // .name) == $n)' <<< "$secrets" > /dev/null; then
+    changed "$name was not set on $APP"
+  fi
+done
 flyctl secrets set --app "$APP" --stage \
   SPRING_SECURITY_USER_NAME="$LOGIN_NAME" SPRING_SECURITY_USER_PASSWORD="$LOGIN_PASSWORD" \
   GITHUB_TOKEN="$APP_GITHUB_TOKEN" > /dev/null
@@ -54,6 +64,7 @@ if [ -n "$DOMAIN" ]; then
   certs=$(flyctl certs list --app "$APP" --json)
   if ! jq -e --arg d "$DOMAIN" 'any(.[]; (.hostname // .Hostname) == $d)' <<< "$certs" > /dev/null; then
     flyctl certs add "$DOMAIN" --app "$APP"
+    flyctl certs check "$DOMAIN" --app "$APP" > /dev/null  # asks Fly to look at the DNS record now
     changed "added the certificate for $DOMAIN"
   fi
 fi

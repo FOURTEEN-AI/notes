@@ -22,8 +22,8 @@ writes='apps create|postgres create|machine update|machines destroy|postgres att
 healthy() {
   on flyctl 'apps list*' '[{"Name":"notes-test"},{"Name":"notes-test-db"}]'
   on flyctl 'machines list --app notes-test-db*' '[{"id":"m1","config":{"guest":{"memory_mb":512}}}]'
-  on flyctl 'volumes list*' '[{"id":"vol1"}]'
-  on flyctl 'secrets list*' '[{"Name":"DATABASE_URL"}]'
+  on flyctl 'volumes list*' '[{"id":"vol1","snapshot_retention":30}]'
+  on flyctl 'secrets list*' '[{"Name":"DATABASE_URL"},{"Name":"SPRING_SECURITY_USER_NAME"},{"Name":"SPRING_SECURITY_USER_PASSWORD"},{"Name":"GITHUB_TOKEN"}]'
   on flyctl 'machines list --app notes-test *' '[{"id":"a","created_at":"2026-01-01T00:00:00Z"}]'
 }
 
@@ -41,12 +41,23 @@ t_reconcile_changes_nothing_when_all_is_right() {
 t_reconcile_repairs_memory_and_extra_machine() {
   on flyctl 'apps list*' '[{"Name":"notes-test"},{"Name":"notes-test-db"}]'
   on flyctl 'machines list --app notes-test-db*' '[{"id":"m1","config":{"guest":{"memory_mb":256}}}]'
-  on flyctl 'volumes list*' '[{"id":"vol1"}]'
-  on flyctl 'secrets list*' '[{"Name":"DATABASE_URL"}]'
+  on flyctl 'volumes list*' '[{"id":"vol1","snapshot_retention":30}]'
+  on flyctl 'secrets list*' '[{"Name":"DATABASE_URL"},{"Name":"SPRING_SECURITY_USER_NAME"},{"Name":"SPRING_SECURITY_USER_PASSWORD"},{"Name":"GITHUB_TOKEN"}]'
   on flyctl 'machines list --app notes-test --json' '[{"id":"b","created_at":"2026-02-01T00:00:00Z"},{"id":"a","created_at":"2026-01-01T00:00:00Z"}]'
   "$root/infra/reconcile.sh" > /dev/null || return 1
   called 'machine update m1 --app notes-test-db --vm-memory 512' && called 'machines destroy b --app notes-test --force' \
     && not_called 'machines destroy a ' && [ "$(wc -l < "$REPORT")" -eq 2 ]
+}
+
+t_reconcile_reports_a_missing_secret_and_a_wrong_retention() {
+  on flyctl 'apps list*' '[{"Name":"notes-test"},{"Name":"notes-test-db"}]'
+  on flyctl 'machines list --app notes-test-db*' '[{"id":"m1","config":{"guest":{"memory_mb":512}}}]'
+  on flyctl 'machines list --app notes-test *' '[{"id":"a","created_at":"2026-01-01T00:00:00Z"}]'
+  on flyctl 'volumes list*' '[{"id":"vol1","snapshot_retention":5}]'
+  on flyctl 'secrets list*' '[{"Name":"DATABASE_URL"},{"Name":"SPRING_SECURITY_USER_NAME"},{"Name":"SPRING_SECURITY_USER_PASSWORD"}]'
+  "$root/infra/reconcile.sh" > /dev/null || return 1
+  grep -q 'GITHUB_TOKEN was not set' "$REPORT" && grep -q 'snapshot retention' "$REPORT" && [ "$(wc -l < "$REPORT")" -eq 2 ] \
+    || { echo "  report: $(cat "$REPORT")"; return 1; }
 }
 
 t_reconcile_builds_from_nothing_and_does_not_print_the_database_url() {

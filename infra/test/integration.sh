@@ -3,6 +3,7 @@
 # snapshot and removes the copy (docs/plan.md, step 10). Real Fly, real IONOS: the part of the test
 # that the fakes of run.sh cannot give. With IONOS_API_KEY it also creates, breaks and repairs the
 # DNS record of the copy and removes it again.
+# Also a preview (swept, and a cleanup that fails is red) and, with build/libs/notes.jar, a deploy.
 # Needs: FLY_API_TOKEN (org token) or a flyctl that is logged in, FLY_ORG. Takes a few minutes.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -22,7 +23,7 @@ cleanup() {
   status=$?
   set +e
   if [ -n "${IONOS_API_KEY:-}" ] && id=$(record | jq -r '.id // empty') && [ -n "$id" ]; then ionos -X DELETE "$dns/zones/$(zone_id)/records/$id"; fi
-  destroy "$APP-restore"; destroy "$APP"; destroy "$APP-db"
+  destroy "$APP-restore"; destroy "$APP-pr-999999"; destroy "$APP"; destroy "$APP-db"
   [ $status -eq 0 ] && echo "integration test passed" || echo "integration test FAILED"
   exit $status
 }
@@ -35,8 +36,8 @@ db_memory() { flyctl machines list --app "$APP-db" --json | jq -r 'first | .conf
 psql_in() { flyctl ssh console --app "$APP-db" --command "sh -c 'psql postgres://postgres:\$OPERATOR_PASSWORD@localhost:5432/${APP//-/_} -c \"$1\"'"; }
 
 # Leftovers of a run that died before its cleanup.
-for old in $(flyctl apps list --org "$FLY_ORG" --json | jq -r '.[] | (.Name // .name)' | grep -E '^notes-infratest-[0-9]+(-db|-restore)?$' || true); do
-  [ "$old" = "$APP" ] || [ "$old" = "$APP-db" ] || [ "$old" = "$APP-restore" ] || { echo "removing leftover $old"; flyctl apps destroy "$old" --yes; }
+for old in $(flyctl apps list --org "$FLY_ORG" --json | jq -r '.[] | (.Name // .name)' | grep -E '^notes-infratest-[0-9]+(-db|-restore|-pr-[0-9]+)?$' || true); do
+  [ "$old" = "$APP" ] || [ "$old" = "$APP-db" ] || [ "$old" = "$APP-restore" ] || [ "$old" = "$APP-pr-999999" ] || { echo "removing leftover $old"; flyctl apps destroy "$old" --yes; }
 done
 
 echo "== 1. from nothing"
@@ -75,6 +76,8 @@ app_exists "$APP-restore" && fail "the scratch database is still there"
 if [ -n "${IONOS_API_KEY:-}" ]; then
   echo "== 5. the DNS record and the certificate"
   export DOMAIN=$APP.$zone
+  others() { ionos "$dns/zones/$(zone_id)" | jq -S -c --arg d "$DOMAIN" '[.records[]? | select(.name != $d)] | sort_by(.id)'; }
+  others_before=$(others)
   reconcile
   expect_report 'created CNAME'; expect_report 'added the certificate'
   [ "$(record | jq -r '.content | rtrimstr(".")')" = "$APP.fly.dev" ] || fail "wrong record: $(record)"
@@ -85,6 +88,38 @@ if [ -n "${IONOS_API_KEY:-}" ]; then
   [ "$(record | jq -r '.content | rtrimstr(".")')" = "$APP.fly.dev" ] || fail "record not repaired: $(record)"
   reconcile
   [ ! -s "$REPORT" ] || fail "the run after the DNS repair changed something"
+  [ "$(others)" = "$others_before" ] || fail "a record other than $DOMAIN changed"
 else
   echo "== 5. skipped (no IONOS_API_KEY)"
+fi
+
+echo "== 6. a preview of a closed pull request is swept; a failed cleanup is red"
+export GH_REPO=${GH_REPO:-${GITHUB_REPOSITORY:-FOURTEEN-AI/notes}} BASE=$APP
+if [ -z "${GH_TOKEN:-}" ] && ! gh auth status > /dev/null 2>&1; then
+  echo "skipped (no GH_TOKEN)"
+else
+  APP_ORIG=$APP
+  APP=$APP_ORIG-pr-999999 DB=pr_999999 PREVIEW_LOGIN_NAME=t PREVIEW_LOGIN_PASSWORD=t PREVIEW_GITHUB_TOKEN=t infra/preview-up.sh
+  app_exists "$APP_ORIG-pr-999999" || fail "the preview was not created"
+  out=$(infra/sweep.sh) || fail "the sweep failed"
+  grep -q 'swept preview pr-999999' <<< "$out" || fail "the sweep did not report the preview: $out"
+  app_exists "$APP_ORIG-pr-999999" && fail "the preview is still there"
+  psql_out=$(flyctl ssh console --app "$APP_ORIG-db" --command "sh -c 'psql postgres://postgres:\$OPERATOR_PASSWORD@localhost:5432/postgres -Atc \"select datname from pg_database\"'")
+  ! grep -q '^pr_999999' <<< "$psql_out" || fail "the preview database is still there"
+  APP=$APP_ORIG-pr-999999 DB=pr_999999 infra/preview-down.sh || fail "a cleanup of a preview that is gone must be green"
+  APP=$APP_ORIG-pr-999999 DB=pr_999999 DB_APP=$APP_ORIG-no-such-db infra/preview-down.sh > /dev/null 2>&1 && fail "a cleanup with a failing database step was green"
+fi
+
+echo "== 7. a deploy shows the app"
+if [ -f build/libs/notes.jar ]; then
+  flyctl deploy --app "$APP" --remote-only --ha=false
+  ok=
+  for _ in $(seq 20); do
+    code=$(curl -s -o /dev/null -w '%{http_code}' -u "$LOGIN_NAME:$LOGIN_PASSWORD" "https://$APP.fly.dev/api/notes" || true)
+    [ "$code" = 200 ] && { ok=1; break; }
+    sleep 6
+  done
+  [ -n "$ok" ] || fail "the deployed copy does not answer /api/notes (last status $code)"
+else
+  echo "skipped (no build/libs/notes.jar)"
 fi

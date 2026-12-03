@@ -20,6 +20,8 @@ on:
 
 jobs:
   infra:
+    # workflow_dispatch can start any branch, and this job holds the org token and the admin token.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # The group of the deploy: no reconcile during a deploy, no deploy during a reconcile.
@@ -33,7 +35,7 @@ jobs:
       FLY_ORG: ${{ vars.FLY_ORG }}
     steps:
       - uses: actions/checkout@v7
-      - uses: superfly/flyctl-actions/setup-flyctl@v1
+      - uses: superfly/flyctl-actions/setup-flyctl@1.6
       - name: Start the report
         run: echo "REPORT=$RUNNER_TEMP/report.md" >> "$GITHUB_ENV"
       - name: Reconcile production

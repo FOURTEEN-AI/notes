@@ -5,11 +5,12 @@
 # PREVIEW_GITHUB_TOKEN.
 set -euo pipefail
 : "${FLY_ORG:?}" "${APP:?}" "${DB:?}" "${PREVIEW_LOGIN_NAME:?}" "${PREVIEW_LOGIN_PASSWORD:?}" "${PREVIEW_GITHUB_TOKEN:?}"
+DB_APP=${DB_APP:-${BASE:-notes-fourteen-it}-db}
 
 if ! flyctl status --app "$APP" > /dev/null 2>&1; then
   flyctl apps create "$APP" --org "$FLY_ORG"
   # Own database and user in the existing Postgres cluster; sets DATABASE_URL.
-  flyctl postgres attach notes-fourteen-it-db --app "$APP" --database-name "$DB" --database-user "$DB" > /dev/null  # the output holds DATABASE_URL
+  flyctl postgres attach "$DB_APP" --app "$APP" --database-name "$DB" --database-user "$DB" > /dev/null  # the output holds DATABASE_URL
 fi
 # The login of the preview, set on every run like the token below: a changed GitHub secret reaches
 # a preview that exists already with the next deploy (staged secrets are applied by it).
