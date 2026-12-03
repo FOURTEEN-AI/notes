@@ -9,6 +9,7 @@ while IFS=$'\t' read -r t pattern file; do
   [ "$t" = "$tool" ] || continue
   # shellcheck disable=SC2053
   if [[ "$*" == $pattern ]]; then
+    [ "$file" = FAIL401 ] && { echo "Error: failed to get organization (status 401): Unauthorized" >&2; exit 1; }
     [ "$file" = FAIL ] && exit 1
     cat "$file"; exit 0
   fi

@@ -143,7 +143,7 @@ Nothing is set up by hand except the inputs a human gives once (secrets and the 
 
 Tests: `infra/test/run.sh` (a step of `build`) runs the scripts against fake `flyctl`, `gh` and `curl` and checks the calls they make; it knows only the answers that the real tools gave, so `infra-test.yml` (weekly on `main`, and on request) builds a copy of production with `infra/test/integration.sh`, breaks it, checks the repair, restores a snapshot, creates, breaks and repairs a DNS record of the copy (every other record must stay as it was), sweeps a preview whose pull request is not open, shows that a failing cleanup is red, deploys the jar to the copy and calls its API, and removes it all. Its job has the Fly org token and the IONOS key and runs only code of `main`.
 
-Every change a run makes, and a failed run, is written to the issue "Infrastructure drift" (opened or updated); a run that finds nothing to do closes it. `preview-up.sh`, `preview-down.sh` and `preview-name.sh` are the preview steps of `ci.yml` and `preview-cleanup.yml`; "does not exist" is the only error they ignore.
+Every change a run makes, and a failed run, is written to the issue "Infrastructure drift" (opened or updated); a run that finds nothing to do closes it. `preview-up.sh`, `preview-down.sh` and `preview-name.sh` are the preview steps of `ci.yml` and `preview-cleanup.yml`; "does not exist" is the only error they ignore. `infra/lib.sh` repeats a `flyctl` call up to three times when Fly answers a valid token with a 401 "failed to get organization".
 
 ## Round limits
 

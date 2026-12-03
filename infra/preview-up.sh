@@ -4,6 +4,7 @@
 # Needs: FLY_API_TOKEN (org token), FLY_ORG, APP, DB, PREVIEW_LOGIN_NAME, PREVIEW_LOGIN_PASSWORD,
 # PREVIEW_GITHUB_TOKEN.
 set -euo pipefail
+source "$(dirname "$0")/lib.sh"
 : "${FLY_ORG:?}" "${APP:?}" "${DB:?}" "${PREVIEW_LOGIN_NAME:?}" "${PREVIEW_LOGIN_PASSWORD:?}" "${PREVIEW_GITHUB_TOKEN:?}"
 DB_APP=${DB_APP:-${BASE:-notes-fourteen-it}-db}
 

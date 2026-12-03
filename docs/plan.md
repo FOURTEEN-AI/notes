@@ -542,6 +542,9 @@ by hand any more.
 - A change that cannot be seen is not drift: Fly never returns the value of a secret, so
   `reconcile.sh` reports a missing secret but sets all of them on every run, and a rotation is the
   next run without a report.
+- The Fly API sometimes answers a valid token with `401 failed to get organization`. `infra/lib.sh`
+  wraps `flyctl` and repeats a call that failed with exactly that, three times at most (every
+  step is "ensure X", so a repeat is safe); any other failure stops at once.
 - `infra.yml` has `if: github.ref == 'refs/heads/main'`, because `workflow_dispatch` can start it on
   any branch, and its job holds the org token and the administration token.
 - The README keeps only the inputs a human gives (Fly token, IONOS key, secrets) and how to

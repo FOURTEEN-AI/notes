@@ -6,6 +6,7 @@
 set -euo pipefail
 : "${FLY_ORG:?}" "${GH_TOKEN:?}" "${GH_REPO:?}"
 here=$(dirname "$0")
+source "$here/lib.sh"
 BASE=${BASE:-notes-fourteen-it}
 
 open=$(gh pr list --repo "$GH_REPO" --state open --limit 200 --json number,headRefName \

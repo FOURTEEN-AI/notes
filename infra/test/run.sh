@@ -9,11 +9,11 @@ failed=0
 
 setup() {
   T=$(mktemp -d); CALLS=$T/calls; RESPONSES=$T/responses; : > "$CALLS"; : > "$RESPONSES"; n=0
-  export CALLS RESPONSES REPORT=$T/report PATH="$root/infra/test/stubs:$PATH"
+  export FLYCTL_RETRY_DELAY=0 CALLS RESPONSES REPORT=$T/report PATH="$root/infra/test/stubs:$PATH"
   export FLY_ORG=o APP=notes-test LOGIN_NAME=n LOGIN_PASSWORD=p APP_GITHUB_TOKEN=t DOMAIN=
 }
 # on <tool> <glob over the arguments> <output | FAIL>
-on() { n=$((n + 1)); if [ "$3" = FAIL ]; then f=FAIL; else f=$T/r$n; printf '%s\n' "$3" > "$f"; fi; printf '%s\t%s\t%s\n' "$1" "$2" "$f" >> "$RESPONSES"; }
+on() { n=$((n + 1)); if [ "$3" = FAIL ] || [ "$3" = FAIL401 ]; then f=$3; else f=$T/r$n; printf '%s\n' "$3" > "$f"; fi; printf '%s\t%s\t%s\n' "$1" "$2" "$f" >> "$RESPONSES"; }
 called() { grep -qE -- "$1" "$CALLS" || { echo "  expected a call: $1"; echo "  calls:"; sed 's/^/    /' "$CALLS"; return 1; }; }
 not_called() { ! grep -qE -- "$1" "$CALLS" || { echo "  unexpected call: $1"; grep -E -- "$1" "$CALLS" | sed 's/^/    /'; return 1; }; }
 writes='apps create|postgres create|machine update|machines destroy|postgres attach|certs add'
@@ -25,6 +25,16 @@ healthy() {
   on flyctl 'volumes list*' '[{"id":"vol1","snapshot_retention":30}]'
   on flyctl 'secrets list*' '[{"Name":"DATABASE_URL"},{"Name":"SPRING_SECURITY_USER_NAME"},{"Name":"SPRING_SECURITY_USER_PASSWORD"},{"Name":"GITHUB_TOKEN"}]'
   on flyctl 'machines list --app notes-test *' '[{"id":"a","created_at":"2026-01-01T00:00:00Z"}]'
+}
+
+t_flyctl_is_repeated_after_a_401_and_not_after_another_error() {
+  source "$root/infra/lib.sh"
+  on flyctl 'apps list*' FAIL
+  flyctl apps list > /dev/null 2>&1 && { echo "  exited 0"; return 1; }
+  [ "$(grep -c 'apps list' "$CALLS")" -eq 1 ] || { echo "  repeated after a plain failure"; return 1; }
+  : > "$CALLS"; : > "$RESPONSES"; on flyctl 'apps list*' FAIL401
+  flyctl apps list > /dev/null 2>&1 && { echo "  exited 0"; return 1; }
+  [ "$(grep -c 'apps list' "$CALLS")" -eq 3 ] || { echo "  not repeated three times: $(cat "$CALLS")"; return 1; }
 }
 
 t_scripts_are_executable() { for f in "$root"/infra/*.sh "$root"/infra/test/*.sh; do [ -x "$f" ] || { echo "  not executable: $f"; return 1; }; done; }
