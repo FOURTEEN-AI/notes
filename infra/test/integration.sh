@@ -113,6 +113,8 @@ fi
 
 echo "== 7. a deploy shows the app"
 if [ -f build/libs/notes.jar ]; then
+  # Step 4 made the table as postgres; the app has its own user and creates its table itself.
+  psql_in "drop table if exists note" > /dev/null
   flyctl deploy --app "$APP" --remote-only --ha=false
   ok=
   for _ in $(seq 20); do
@@ -120,7 +122,7 @@ if [ -f build/libs/notes.jar ]; then
     [ "$code" = 200 ] && { ok=1; break; }
     sleep 6
   done
-  [ -n "$ok" ] || { flyctl logs --app "$APP" --no-tail 2>&1 | tail -60 >&2; fail "the deployed copy does not answer /api/notes (last status $code)"; }
+  [ -n "$ok" ] || { flyctl logs --app "$APP" --no-tail 2>&1 | grep -vE "^\S* *app\[.*\]\s+at |^\s+at " | tail -40 >&2; fail "the deployed copy does not answer /api/notes (last status $code)"; }
 else
   echo "skipped (no build/libs/notes.jar)"
 fi
