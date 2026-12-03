@@ -376,7 +376,8 @@ dependency reaches production within a day. A compromised package can reach `mai
 
 **Done when**
 
-- [ ] A Dependabot pull request with green checks is merged and deployed without a human
+- [x] A Dependabot pull request with green checks is merged and deployed without a human (PR #47,
+  merged 2026-12-02, then `ci.yml` by `workflow_dispatch` with a green `deploy`)
 - [ ] A Dependabot pull request with a red `build` is fixed by the agent and then merged
 - [ ] After 3 failed rounds the pull request waits for the human with a comment
 
@@ -399,7 +400,8 @@ dependency reaches production within a day. A compromised package can reach `mai
   base image is pinned by digest in the `Dockerfile`, so the build gets the one that was scanned;
   the jar is the same artifact. Dependabot (docker) moves the digest.
 - `.trivyignore`: accepted findings, each with a reason in a comment and an expiry date
-  (`exp:`).
+  (`exp:`). `.github/image-scan.test.sh`, a step of `image-scan`, scans an old Alpine image with
+  one fixable finding and shows that an entry lets it pass until its expiry and hides nothing else.
 - `image-scan-nightly.yml`: scans the pinned base image every night, because new vulnerabilities
   appear against an unchanged image. It opens or updates one issue "Vulnerabilities in the base
   image" while there are findings and closes it when they are gone. It blocks nothing.
@@ -423,7 +425,7 @@ of the digest; a change of the `Dockerfile` that installs more packages is scann
 
 - [x] A fixable HIGH or CRITICAL vulnerability in the image fails `image-scan` and blocks the deploy
 - [x] A risky `Dockerfile` fails `image-scan`
-- [ ] An entry in `.trivyignore` lets a finding pass until its expiry
+- [x] An entry in `.trivyignore` lets a finding pass until its expiry (`image-scan.test.sh`)
 - [x] The nightly scan opens an issue on a finding and closes it when it is gone
 
 ## Step 9: code smells are found before the review, and coached away
