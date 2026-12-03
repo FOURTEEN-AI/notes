@@ -127,6 +127,7 @@ jobs:
       - name: Install Trivy
         run: .devcontainer/install-trivy.sh "$RUNNER_TEMP/bin" && echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - run: .github/image-scan.sh
+      - run: .github/image-scan.test.sh
 
   deploy:
     needs: [build, image-scan]
