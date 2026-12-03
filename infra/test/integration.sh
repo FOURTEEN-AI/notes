@@ -120,7 +120,7 @@ if [ -f build/libs/notes.jar ]; then
     [ "$code" = 200 ] && { ok=1; break; }
     sleep 6
   done
-  [ -n "$ok" ] || fail "the deployed copy does not answer /api/notes (last status $code)"
+  [ -n "$ok" ] || { flyctl logs --app "$APP" --no-tail 2>&1 | tail -60 >&2; fail "the deployed copy does not answer /api/notes (last status $code)"; }
 else
   echo "skipped (no build/libs/notes.jar)"
 fi
