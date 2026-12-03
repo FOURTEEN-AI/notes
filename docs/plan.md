@@ -581,18 +581,22 @@ is not known, so the scripts only ever see what they ask for.
 
 **Done when**
 
-- [ ] `reconcile.sh` against a fresh name in the same org builds a working app with database,
-  secrets and certificate, and a deploy on it shows the app, with no other command (step 7 of
-  `integration.sh`; open until the first run of `infra-test.yml` after this change is green)
+- [x] `reconcile.sh` against a fresh name in the same org builds a working app with database,
+  secrets and certificate, and a deploy on it shows the app, with no other command (steps 1 and
+  7 of `integration.sh`, `infra-test.yml` run 47154489996, 2026-12-03)
 - [x] A second run changes nothing and exits green
 - [ ] A hand-made change (a second machine, a deleted secret, a wrong memory size) is repaired by
-  the next run and reported in the drift issue
-- [ ] A missing or wrong `notes` record at IONOS is set by the run; the other records are untouched
+  the next run and reported in the drift issue (repair and report line proven on the copy, step 3
+  of `integration.sh`; open: no production run has found drift yet, so the opening of the issue has
+  not run for real, and a deleted secret is tested only against the fakes)
+- [x] A missing or wrong `notes` record at IONOS is set by the run; the other records are untouched
+  (step 5 of `integration.sh`, SOA serial excluded because IONOS raises it on every change)
 - [x] `restore-check.sh` restores the latest snapshot into a scratch database and removes it again
-- [ ] A closed pull request whose preview was not removed is swept the same night (step 6 of
+- [x] A closed pull request whose preview was not removed is swept the same night (step 6 of
   `integration.sh`, against a copy)
-- [ ] A failed preview cleanup is red instead of silent (step 6 of `integration.sh`)
-- [ ] A new required check is set by the commit that adds it to `github.sh`
+- [x] A failed preview cleanup is red instead of silent (step 6 of `integration.sh`)
+- [ ] A new required check is set by the commit that adds it to `github.sh` (the fakes prove the
+  call; open until a commit that adds a real check goes through `infra.yml`)
 - [x] The README has no setup command left that a human types (inputs only)
 
 ## Step 11: typos in the repository are caught before they are committed
